@@ -1,0 +1,16 @@
+*.exe
+*.tmp
+*.bak
+*.log
+*.pyc
+__pycache__/
+node_modules/
+dist/
+frames/
+clean/
+*.env
+.env*
+studio.json
+activity.json
+voice/
+imports/
