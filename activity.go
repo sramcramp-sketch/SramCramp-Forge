@@ -1,0 +1,199 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type appInfo struct{ Name, Icon, Steam string }
+type badge struct {
+	Game, Code, Name, Day string
+	At                    int64
+}
+type history struct {
+	Apps    map[string]appInfo
+	Days    map[string]map[string]int64
+	Badges  map[string]badge
+	Account string
+}
+type activityLog struct {
+	sync.Mutex
+	history
+	datafile                                    string
+	enabled, paused, dirty, blocked, writeError bool
+	last                                        time.Time
+	prevAge                                     int
+	current                                     string
+	libraries                                   map[string]game
+	localID, apiKey, status                     string
+	syncing                                     bool
+	stop, done                                  chan struct{}
+}
+
+func openActivity(folder string) *activityLog {
+	a := &activityLog{datafile: filepath.Join(folder, "activity.json"), stop: make(chan struct{}), done: make(chan struct{})}
+	a.history = history{map[string]appInfo{}, map[string]map[string]int64{}, map[string]badge{}, ""}
+	b, e := os.ReadFile(a.datafile)
+	if !os.IsNotExist(e) {
+		var data history
+		if e != nil || json.Unmarshal(b, &data) != nil || data.Apps == nil || data.Days == nil || data.Badges == nil {
+			a.blocked = true
+		} else {
+			a.history = data
+		}
+	}
+	a.refresh()
+	go a.loop()
+	return a
+}
+func (a *activityLog) refresh() {
+	folder, id := steamHome()
+	games := scanSteam(folder)
+	a.Lock()
+	defer a.Unlock()
+	a.libraries = games
+	a.localID = id
+}
+func (a *activityLog) save() {
+	if a.blocked || !a.dirty {
+		return
+	}
+	b, e := json.Marshal(a.history)
+	if e == nil {
+		e = atomicSave(a.datafile, b)
+	}
+	a.writeError = e != nil
+	a.dirty = e != nil
+}
+func (a *activityLog) close() { close(a.stop); <-a.done }
+func (a *activityLog) loop() {
+	defer close(a.done)
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	for i := 0; ; i++ {
+		select {
+		case <-a.stop:
+			a.Lock()
+			a.save()
+			a.Unlock()
+			return
+		case <-tick.C:
+			a.Lock()
+			running := a.enabled && !a.paused
+			if running {
+				path, age := foreground()
+				a.sample(time.Now(), path, age)
+			}
+			if i%10 == 0 {
+				a.save()
+			}
+			syncNow := running && a.apiKey != "" && i%600 == 599
+			a.Unlock()
+			if running && i%240 == 239 {
+				go a.refresh()
+			}
+			if syncNow {
+				go a.syncSteam()
+			}
+		}
+	}
+}
+
+// Clip each sample at last input + 10s. Drop sleeps and uncertain gaps.
+func activeMillis(delta int64, previous, age int) int64 {
+	if delta <= 0 || delta > 2000 || age < 0 || previous < 0 {
+		return 0
+	}
+	end := min(delta, max(int64(0), 10000-int64(previous)))
+	if int64(age) < delta {
+		end = min(delta, end+min(delta-end, int64(age)))
+	}
+	return end
+}
+func (a *activityLog) sample(now time.Time, path string, age int) {
+	before := a.last
+	previous := a.prevAge
+	a.last = now
+	a.prevAge = age
+	a.current = ""
+	if path == "" || age < 0 || before.IsZero() {
+		return
+	}
+	ms := activeMillis(now.Sub(before).Milliseconds(), previous, age)
+	if ms == 0 {
+		return
+	}
+	name := filepath.Base(path)
+	if strings.EqualFold(name, "LockApp.exe") || strings.EqualFold(name, "LogonUI.exe") {
+		return
+	}
+	id := "app:" + strings.ToLower(name)
+	info := appInfo{Name: strings.TrimSuffix(name, filepath.Ext(name))}
+	if game, ok := identify(a.libraries, path); ok {
+		id = "steam:" + game.ID
+		info.Name = game.Name
+		info.Steam = game.ID
+	} else if strings.EqualFold(path, os.Args[0]) {
+		info.Name = "SramCramp Forge"
+		id = "app:forge"
+	}
+	if _, seen := a.Apps[id]; !seen {
+		info.Icon = appIcon(path)
+		a.Apps[id] = info
+	}
+	a.current = id
+	from := before
+	if previous >= 10000 {
+		from = now.Add(-time.Duration(ms) * time.Millisecond)
+	}
+	for ms > 0 {
+		d := from.Format(time.DateOnly)
+		next := time.Date(from.Year(), from.Month(), from.Day()+1, 0, 0, 0, 0, from.Location())
+		part := min(ms, max(int64(1), next.UnixMilli()-from.UnixMilli()))
+		if a.Days[d] == nil {
+			a.Days[d] = map[string]int64{}
+		}
+		a.Days[d][id] += part
+		from = next
+		ms -= part
+	}
+	a.dirty = true
+}
+func (a *activityLog) routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /activity", func(w http.ResponseWriter, r *http.Request) {
+		a.Lock()
+		defer a.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"history": a.history, "enabled": a.enabled, "paused": a.paused, "current": a.current, "blocked": a.blocked, "error": a.writeError, "games": len(a.libraries), "localID": a.localID, "connected": a.apiKey != "", "status": a.status, "syncing": a.syncing})
+	})
+	mux.HandleFunc("POST /activity", func(w http.ResponseWriter, r *http.Request) {
+		a.Lock()
+		defer a.Unlock()
+		if a.blocked {
+			http.Error(w, "unreadable", 409)
+			return
+		}
+		switch r.URL.Query().Get("mode") {
+		case "on":
+			a.enabled = true
+			a.paused = false
+		case "pause":
+			a.paused = true
+		case "off":
+			a.enabled = false
+			a.paused = false
+		default:
+			http.Error(w, "mode", 400)
+			return
+		}
+		a.current = ""
+		a.last = time.Time{}
+		a.save()
+	})
+	mux.HandleFunc("POST /steam", a.steamRequest)
+}

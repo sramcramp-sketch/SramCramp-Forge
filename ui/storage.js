@@ -1,0 +1,242 @@
+"use strict";
+function validDB(x) {
+  const uuid = (s) =>
+    typeof s === "string" &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
+  const clean = (s) => typeof s === "string" && !/[<>"'\\]/.test(s);
+  const nonneg = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+  const dt = (s) =>
+    typeof s === "string" &&
+    /^\d{4}-\d\d-\d\d$/.test(s) &&
+    Number.isFinite(Date.parse(s));
+  const list = (a, fn) => Array.isArray(a) && a.every(fn);
+  const sc = (s) =>
+    s &&
+    uuid(s.id) &&
+    typeof s.title === "string" &&
+    typeof s.shot === "string" &&
+    typeof s.text === "string" &&
+    typeof s.sound === "string" &&
+    nonneg(s.seconds);
+  const sessions = (s) =>
+    uuid(s.id) &&
+    nonneg(s.start) &&
+    nonneg(s.elapsed) &&
+    Array.isArray(s.parts) &&
+    s.parts.every(
+      (y) =>
+        uuid(y.id) &&
+        y.apps &&
+        Object.keys(y.apps).every(
+          (k) => Object.hasOwn(appNames, k) && nonneg(y.apps[k]),
+        ),
+    ) &&
+    Array.isArray(s.timeline) &&
+    s.timeline.every(
+      (z) =>
+        uuid(z.id) &&
+        Object.hasOwn(appNames, z.kind) &&
+        nonneg(z.from) &&
+        nonneg(z.to),
+    );
+  function project(p) {
+    if (
+      p.fx &&
+      !list(
+        p.fx,
+        (f) =>
+          ["sounds", "gifs"].includes(f.type) &&
+          Number.isInteger(f.i) &&
+          f.i >= 0 &&
+          f.i < 24 &&
+          typeof f.file === "string" &&
+          (!f.mine || uuid(f.mine)) &&
+          [f.duration, f.at, f.y, f.size, f.volume].every(nonneg) &&
+          f.volume <= 100 &&
+          f.size <= 100 &&
+          f.y <= 100,
+      )
+    )
+      return false;
+    if (
+      !uuid(p.id) ||
+      !dt(p.start) ||
+      typeof p.title !== "string" ||
+      !nonneg(p.goal) ||
+      !p.scenes?.length ||
+      !list(p.scenes, sc) ||
+      p.done?.length !== 7 ||
+      !list(p.done, (v) => typeof v === "boolean") ||
+      typeof p.stats !== "object" ||
+      !p.stats ||
+      typeof p.lesson !== "string"
+    )
+      return false;
+    if (
+      !list(
+        p.takes,
+        (t) =>
+          uuid(t.id) &&
+          uuid(t.scene) &&
+          nonneg(t.sec) &&
+          Array.isArray(t.values) &&
+          typeof t.text === "string",
+      ) ||
+      !list(
+        p.marks,
+        (m) => uuid(m.id) && nonneg(m.sec) && nonneg(m.kind) && m.kind < 4,
+      ) ||
+      !list(
+        p.cuts,
+        (e) => nonneg(e.sec) && nonneg(e.start) && typeof e.file === "string",
+      ) ||
+      !Array.isArray(p.files)
+    )
+      return false;
+    if (p.cover && !/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(p.cover))
+      return false;
+    if (
+      p.versions &&
+      !list(p.versions, (z) => Array.isArray(z.scenes) && z.scenes.every(sc))
+    )
+      return false;
+    if (p.published && !dt(p.published)) return false;
+    if (
+      p.brand &&
+      !Object.values(p.brand).every(
+        (v) =>
+          v &&
+          typeof v.top === "string" &&
+          typeof v.bottom === "string" &&
+          nonneg(v.color) &&
+          v.color < 6,
+      )
+    )
+      return false;
+    for (let a of [p, ...(p.variants || [])])
+      for (let n of [
+        "scale",
+        "dark",
+        "shift",
+        "vertical",
+        "accent",
+        "position",
+      ])
+        if (a[n] != null && !Number.isFinite(+a[n])) return false;
+    return true;
+  }
+  try {
+    if (
+      x?.fxFiles &&
+      !list(
+        x.fxFiles,
+        (f) =>
+          uuid(f.key) &&
+          typeof f.name === "string" &&
+          ["gifs", "sounds"].includes(f.type),
+      )
+    )
+      return false;
+    if (x?.fxFav && !list(x.fxFav, (s) => typeof s === "string")) return false;
+    if (x?.fxUses && !Object.values(x.fxUses).every(nonneg)) return false;
+    if (
+      x?.version !== 1 ||
+      !dt(x.start) ||
+      !uuid(x.active) ||
+      !x.projects?.length ||
+      !list(x.projects, project) ||
+      !x.projects.some((p) => p.id === x.active)
+    )
+      return false;
+    if (
+      !list(x.history, (a) =>
+        /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]+$/.test(a.url),
+      ) ||
+      !list(x.sessions, sessions) ||
+      !x.subs?.length ||
+      !list(x.subs, (s) => dt(s.date) && nonneg(s.n))
+    )
+      return false;
+    if (
+      x.lines &&
+      !list(
+        x.lines,
+        (l) =>
+          uuid(l.id) &&
+          typeof l.text === "string" &&
+          dt(l.next) &&
+          Array.isArray(l.uses) &&
+          Array.isArray(l.reviews),
+      )
+    )
+      return false;
+    if (
+      !nonneg(x.wpm) ||
+      !nonneg(x.minutes) ||
+      !nonneg(x.goal) ||
+      x.minutes > 300 ||
+      x.wpm < 1 ||
+      !clean(x.role) ||
+      !list(x.days, (n) => nonneg(n) && n < 7)
+    )
+      return false;
+    if (
+      x.schedules &&
+      !list(
+        x.schedules,
+        (j) => dt(j.from) && list(j.days, (n) => nonneg(n) && n <= 6),
+      )
+    )
+      return false;
+    if (
+      !x.daily ||
+      !x.unlocked ||
+      !Object.keys(x.daily).every(dt) ||
+      !Object.keys(x.unlocked).every((k) => /^\d+$/.test(k) && !!trophies[+k])
+    )
+      return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function backupRestore() {
+  modal(
+    "Вернуться к предыдущему сохранению?",
+    empty(
+      "Сначала покажу, сколько роликов есть в резервной копии. Аудиофайлы останутся на компьютере.",
+    ) + B("loadOld", "Проверить копию", "folder", "primary"),
+  );
+}
+async function loadOld() {
+  try {
+    let r = await fetch("restore");
+    if (!r.ok) throw Error();
+    let x = await r.json();
+    if (!validDB(x)) throw Error();
+    dbImport = x;
+    modal(
+      "Вернуть предыдущую копию?",
+      empty(
+        "Роликов · " +
+          x.projects.length +
+          " · Активный выпуск «" +
+          esc(x.projects.find((p) => p.id === x.active).title) +
+          "». Перед заменой текущие данные сохранятся отдельным файлом.",
+      ) + B("replaceDb", "Вернуть копию", "prev", "primary"),
+    );
+  } catch {
+    modal(
+      "Копия недоступна",
+      empty(
+        "Предыдущее сохранение ещё не появилось либо файл повреждён. Текущие данные не менялись.",
+      ),
+    );
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && db && dirty) save(true);
+});
+window.addEventListener("blur", () => {
+  if (db && dirty) save(true);
+});
