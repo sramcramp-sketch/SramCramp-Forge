@@ -1,0 +1,53 @@
+name: Forge 1.4.0 NOCTURNE Windows release
+on:
+  push:
+    branches: [publish/forge-1.4.0]
+    paths: ['.github/workflows/forge-1.4.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sramcramp-sketch/SramCramp-Forge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 90eaf5905e97a6c5b4cbe7826f18e73e7dd6aef8
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache: false
+      - name: Build and verify Windows x64
+        run: |
+          set -euo pipefail
+          python3 tools/prepare.py
+          go test ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o SramCramp-Forge-1.4.0-x64.exe .
+          python3 tests/check_pe.py SramCramp-Forge-1.4.0-x64.exe
+          sha256sum SramCramp-Forge-1.4.0-x64.exe > SHA256SUMS.txt
+      - name: Publish v1.4.0 with SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'FORGE_NOTES'
+          ## SramCramp Forge 1.4.0 · NOCTURNE
+
+          Скачай **SramCramp-Forge-1.4.0-x64.exe** для Windows 10/11 x64. Закрой предыдущую версию и запусти новую из постоянной папки. Нужен [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Файл без цифровой подписи. Контрольная сумма в SHA256SUMS.txt.
+
+          - Новый знак ворона и две темы в настройках. В меню можно закрепить любимые разделы.
+          - Цели сессий, пять занятий, продление и заметка для следующего подхода.
+          - Анимированные символы брони, элитр и двух ферм, полоса целей с GIF и звуком, траектории частиц, статика и восемь новых фонов.
+          - Чёрно-белый фрагмент и цветовые вспышки в таймлайне.
+          - Календарь с причинами пропусков, переносом выходных, защитой серии и каникулами.
+          - Экранное время по категориям, распознавание известных сайтов, описания, значки и редкость достижений Steam.
+
+          При первом запуске создаётся резервная копия файлов прогресса. Пустые прошедшие рабочие дни отмечаются по сохранённому расписанию. Распознавание сайтов и загрузка подробностей из Steam включаются отдельно в «Активности ПК». Для чистой установки учёт активного окна и автозагрузка включены по умолчанию.
+
+          [Подробности и ограничения](https://github.com/sramcramp-sketch/SramCramp-Forge/blob/v1.4.0/README.md)
+          FORGE_NOTES
+          gh release create v1.4.0 SramCramp-Forge-1.4.0-x64.exe SHA256SUMS.txt --repo sramcramp-sketch/SramCramp-Forge --target 90eaf5905e97a6c5b4cbe7826f18e73e7dd6aef8 --title 'SramCramp Forge 1.4.0 · NOCTURNE · Windows x64' --notes-file notes.md
+          gh release view v1.4.0 --repo sramcramp-sketch/SramCramp-Forge --json url,assets,isDraft
