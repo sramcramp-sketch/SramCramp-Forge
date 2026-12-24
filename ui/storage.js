@@ -50,6 +50,9 @@ function validDB(x) {
           f.i >= 0 &&
           (f.type !== "zoom" ||
             ([f.x, f.rise, f.fall, f.scale].every(nonneg) &&
+              [f.endX, f.endY].every(
+                (q) => q == null || (nonneg(q) && q <= 100),
+              ) &&
               f.scale >= 1 &&
               f.scale <= 8)) &&
           (f.x == null || (nonneg(f.x) && f.x <= 100)) &&
@@ -234,6 +237,15 @@ function validDB(x) {
       return false;
     if (
       !x.daily ||
+      (x.prizePins != null &&
+        (!Array.isArray(x.prizePins) ||
+          x.prizePins.length > 3 ||
+          !x.prizePins.every((i) => Number.isInteger(i) && !!trophies[i]))) ||
+      (x.selfRewards != null &&
+        (typeof x.selfRewards !== "object" ||
+          !Object.values(x.selfRewards).every(
+            (s) => typeof s === "string" && s.length <= 90,
+          ))) ||
       !x.unlocked ||
       !Object.keys(x.daily).every(dt) ||
       !Object.values(x.daily).every(

@@ -11,7 +11,12 @@ function pcPrefsView() {
   return `<section class="box stack tight"><div class="between"><b>Запуск и учёт</b><div class="wrap">${pc.desktop ? sw("pcStartup", "При входе в Windows", prefs.Startup) : ""}${sw("pcLocal", "Достижения из Steam", prefs.SteamCache)}</div></div>
  <small>${esc(pc.prefError || pc.cache || "Данные хранятся на этом ПК. Для локального чтения ключ не нужен.")}</small><div class="between"><small>${pc.desktop ? "При автозапуске Forge сворачивается. " : ""}Сохраняются название программы и время. Введённый текст и нажатия не записываются.</small>${prefs.SteamCache ? B("pcCache", pc.scanning ? "Обновление…" : "Считать сейчас", "down", "mini") : ""}</div></section>`;
 }
-samples.push(...soundBank, ...musicBank);
+samples.push(
+  ...soundBank,
+  ...musicBank.slice(0, 8),
+  ...eventBank,
+  ...musicBank.slice(8),
+);
 const stickerGroups = [
   ["Указатели", "СЮДА|ВОТ ОН|НЕ ТУДА|СМОТРИ|ЗДЕСЬ|ЭТО ЧТО?"],
   ["Монтаж", "ПОВТОР ×2|5 МИН СПУСТЯ|ОТМОТКА|КРУПНЫЙ ПЛАН|ЗА КАДРОМ|ПРОДОЛЖИМ"],
@@ -175,7 +180,6 @@ function graphic(g, i, t) {
   g.restore();
 }
 async function soundFile(i) {
-  if (i < 24) return encodeWav(synth(i));
   fxAudio ??= new AudioContext({ sampleRate: 48000 });
   const audio = await sampleBuffer(fxAudio, i),
     n = audio.numberOfChannels,
@@ -218,9 +222,13 @@ async function fxPack(audio) {
     for (const [j, i] of ids.entries()) {
       if (!btn.isConnected) return;
       btn.textContent = `Сборка · ${j + 1} / ${ids.length}`;
-      let src = audio && i >= 24 ? bank[i][3] : null,
+      let src = audio
+          ? bank[i][3] === "extra.bin"
+            ? "extra.flac"
+            : bank[i][3]
+          : null,
         b = src
-          ? await (await fetch(src)).blob()
+          ? new Blob([await sampleData(i)])
           : audio
             ? await soundFile(i)
             : await gifFile(i);

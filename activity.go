@@ -15,7 +15,9 @@ type badge struct {
 	Game, Code, Name, Day string
 	At                    int64
 }
+type activeWindow struct{ First, Last int64 }
 type history struct {
+	Windows map[string]map[string]activeWindow
 	Apps    map[string]appInfo
 	Days    map[string]map[string]int64
 	Badges  map[string]badge
@@ -177,6 +179,18 @@ func (a *activityLog) sample(now time.Time, path string, age int) {
 			a.Days[d] = map[string]int64{}
 		}
 		a.Days[d][id] += part
+		if a.Windows == nil {
+			a.Windows = map[string]map[string]activeWindow{}
+		}
+		if a.Windows[d] == nil {
+			a.Windows[d] = map[string]activeWindow{}
+		}
+		span := a.Windows[d][id]
+		if span.First == 0 || span.First > from.UnixMilli() {
+			span.First = from.UnixMilli()
+		}
+		span.Last = max(span.Last, from.UnixMilli()+part-1)
+		a.Windows[d][id] = span
 		hours := a.Hours[d]
 		hours[from.Hour()] += part
 		a.Hours[d] = hours

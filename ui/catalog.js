@@ -27,30 +27,415 @@ const reactions = [
   ["ХАЙП", "Канал", 5, "star"],
 ];
 const samples = [
-  ["Басовый удар", "Удары", 0.82, 148, 34, 0.04],
-  ["Резкий свист", "Переходы", 0.54, 110, 1100, 0.95],
-  ["Ачивка", "Игры", 1.25, 660, 0, 0, [1, 1.25, 1.5, 2]],
-  ["Ошибка", "Интерфейс", 0.52, 215, 0, 0, [1, 0.72]],
-  ["Монета", "Игры", 0.52, 960, 0, 0, [1, 1.5]],
-  ["Клик", "Интерфейс", 0.09, 1300, 280, 0.3],
-  ["Глитч", "Переходы", 0.58, 145, 780, 0.42],
-  ["Двойной стук", "Удары", 0.46, 180, 0, 0.2, [1, 1]],
-  ["Пузырь", "Интерфейс", 0.22, 390, 1190, 0],
-  ["Поражение", "Игры", 1.5, 480, 0, 0, [1, 0.89, 0.75, 0.5]],
-  ["Перемотка", "Переходы", 0.8, 1300, 160, 0.21],
-  ["Тяжёлый хлопок", "Удары", 0.37, 150, 55, 0.88],
-  ["Новый уровень", "Игры", 1.42, 440, 0, 0, [1, 1.26, 1.5, 2, 2.52]],
-  ["Уведомление", "Интерфейс", 0.75, 770, 0, 0, [1, 1.33]],
-  ["Лазер", "Игры", 0.36, 1800, 80, 0],
-  ["Драматический спад", "Переходы", 1.88, 430, 45, 0.04],
-  ["Таймер", "Интерфейс", 1.4, 880, 0, 0, [1, 1, 1, 1.5]],
-  ["Разряд", "Удары", 0.65, 66, 21, 0.58],
-  ["Нарастание", "Переходы", 1.8, 95, 850, 0.55],
-  ["Телепорт", "Игры", 0.9, 220, 1650, 0.08],
-  ["Щелчок затвора", "Интерфейс", 0.32, 470, 0, 0.74, [1, 0.52]],
-  ["Звон", "Удары", 1.4, 988, 988, 0],
-  ["Сердцебиение", "Удары", 0.95, 76, 0, 0.02, [1, 0.78]],
-  ["Смена сцены", "Переходы", 0.65, 840, 150, 0.86],
+  [
+    "Басовый удар",
+    "Удары",
+    1.301,
+    "extra.bin",
+    "",
+    0.032,
+    [
+      17, 17, 19, 11, 12, 9, 9, 8, 9, 5, 7, 7, 5, 6, 5, 7, 4, 7, 4, 4, 3, 3, 2,
+      3, 3, 4, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 0, 0, 0, 0,
+      0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["boom-hit-medium"],
+    0,
+    64647,
+  ],
+  [
+    "Резкий свист",
+    "Переходы",
+    0.252,
+    "extra.bin",
+    "",
+    0.094,
+    [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 2, 1, 3, 3, 3, 4, 2, 5, 5, 6, 7,
+      9, 8, 10, 13, 14, 26, 23, 24, 34, 22, 25, 31, 28, 27, 21, 19, 14, 12, 10,
+      13, 12, 7, 8, 9, 4, 7, 5, 3, 5, 4, 3, 4, 5, 3, 1, 1, 2, 2, 1, 1, 2, 1, 1,
+      2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["whoosh-fast-medium"],
+    64647,
+    46667,
+  ],
+  [
+    "Ачивка",
+    "Игры",
+    0.963,
+    "extra.bin",
+    "",
+    0.114,
+    [
+      9, 9, 8, 7, 6, 6, 5, 4, 4, 3, 10, 10, 9, 8, 8, 8, 8, 7, 7, 6, 6, 5, 5, 5,
+      4, 4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-success-chime"],
+    111314,
+    39602,
+  ],
+  [
+    "Ошибка",
+    "Интерфейс",
+    0.904,
+    "extra.bin",
+    "",
+    0.131,
+    [
+      11, 9, 8, 8, 7, 6, 6, 6, 5, 5, 5, 4, 14, 13, 13, 12, 11, 9, 9, 8, 8, 7, 7,
+      6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1,
+      1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-error-clear"],
+    150916,
+    29251,
+  ],
+  [
+    "Монета",
+    "Игры",
+    0.681,
+    "extra.bin",
+    "",
+    0.004,
+    [
+      18, 13, 8, 6, 5, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 11, 7, 4, 4, 4, 4, 3,
+      3, 3, 2, 2, 2, 8, 4, 2, 3, 3, 2, 2, 1, 4, 4, 3, 2, 1, 1, 1, 1, 2, 2, 1, 1,
+      0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["money-coin-drop"],
+    180167,
+    49133,
+  ],
+  [
+    "Клик",
+    "Интерфейс",
+    0.091,
+    "extra.bin",
+    "",
+    0.003,
+    [
+      0, 0, 26, 22, 14, 14, 11, 7, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 9, 13, 6, 5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["click-mouse-medium"],
+    229300,
+    14043,
+  ],
+  [
+    "Глитч",
+    "Переходы",
+    0.648,
+    "extra.bin",
+    "",
+    0.32,
+    [
+      5, 5, 5, 5, 6, 6, 5, 6, 6, 6, 6, 6, 5, 0, 5, 5, 5, 5, 7, 6, 7, 6, 0, 0, 7,
+      6, 7, 7, 6, 5, 5, 6, 0, 0, 0, 5, 6, 6, 6, 6, 6, 8, 7, 8, 9, 8, 6, 6, 6, 6,
+      5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 5, 6, 6, 6, 6, 0, 0, 0, 5, 6, 6, 6, 0,
+      5, 6, 6, 6, 6, 7, 6, 0, 0, 0, 0, 7, 7, 5, 1,
+    ],
+    ["digital-corrupt"],
+    243343,
+    60640,
+  ],
+  [
+    "Стук",
+    "Удары",
+    0.318,
+    "extra.bin",
+    "",
+    0.145,
+    [
+      8, 18, 14, 10, 9, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 22, 19, 16, 14, 11, 9, 7,
+      5, 4, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-failure-knock"],
+    303983,
+    17494,
+  ],
+  [
+    "Пузырь",
+    "Интерфейс",
+    0.126,
+    "extra.bin",
+    "",
+    0.004,
+    [
+      0, 2, 23, 22, 20, 18, 17, 16, 15, 14, 14, 13, 12, 11, 10, 10, 9, 9, 8, 8,
+      7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 5, 6, 5, 5, 4, 3, 2, 2, 3, 4,
+      4, 3, 1, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["pop-medium-bubble"],
+    321477,
+    13432,
+  ],
+  [
+    "Поражение",
+    "Игры",
+    0.54,
+    "extra.bin",
+    "",
+    0.024,
+    [
+      0, 4, 4, 11, 11, 11, 6, 9, 10, 9, 11, 11, 7, 5, 6, 9, 9, 7, 4, 7, 5, 7, 5,
+      10, 6, 4, 4, 3, 7, 6, 7, 4, 5, 3, 5, 5, 6, 4, 4, 4, 5, 3, 3, 3, 3, 4, 4,
+      5, 2, 3, 3, 3, 3, 1, 4, 4, 1, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1,
+      1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-failure-deflate"],
+    334909,
+    46820,
+  ],
+  [
+    "Перемотка",
+    "Переходы",
+    1.138,
+    "extra.bin",
+    "",
+    0.659,
+    [
+      0, 0, 0, 1, 4, 5, 3, 2, 4, 8, 6, 4, 6, 12, 6, 4, 12, 9, 3, 15, 9, 5, 13,
+      7, 6, 12, 6, 12, 14, 5, 10, 9, 11, 12, 9, 14, 6, 15, 11, 11, 14, 6, 16, 8,
+      14, 14, 11, 15, 8, 16, 8, 13, 19, 9, 14, 5, 12, 8, 9, 15, 6, 16, 11, 7,
+      11, 7, 8, 9, 4, 7, 10, 4, 5, 9, 5, 4, 8, 9, 3, 3, 9, 8, 2, 2, 2, 5, 5, 2,
+      0, 0,
+    ],
+    ["move-spin"],
+    381729,
+    198881,
+  ],
+  [
+    "Тяжёлый хлопок",
+    "Удары",
+    1.204,
+    "extra.bin",
+    "",
+    0.003,
+    [
+      52, 24, 14, 13, 12, 10, 8, 11, 10, 7, 7, 7, 6, 5, 5, 5, 5, 4, 4, 4, 4, 3,
+      3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["impact-deep-hard"],
+    580610,
+    37086,
+  ],
+  [
+    "Новый уровень",
+    "Игры",
+    0.535,
+    "extra.bin",
+    "",
+    0.149,
+    [
+      7, 6, 6, 5, 4, 4, 10, 10, 6, 8, 7, 6, 7, 8, 8, 7, 7, 6, 12, 9, 9, 8, 9, 7,
+      13, 10, 10, 9, 7, 7, 9, 6, 9, 9, 8, 9, 5, 8, 5, 5, 4, 4, 5, 2, 3, 2, 3, 3,
+      2, 2, 1, 2, 1, 2, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-success-flourish"],
+    617696,
+    24818,
+  ],
+  [
+    "Уведомление",
+    "Интерфейс",
+    0.607,
+    "extra.bin",
+    "",
+    0.048,
+    [
+      0, 0, 0, 0, 0, 0, 2, 11, 9, 9, 9, 8, 7, 7, 7, 7, 7, 7, 6, 6, 5, 5, 5, 4,
+      4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["notification-message-in-clear"],
+    642514,
+    22887,
+  ],
+  [
+    "Сканер",
+    "Игры",
+    0.837,
+    "extra.bin",
+    "",
+    0.399,
+    [
+      0, 1, 2, 3, 3, 3, 3, 4, 6, 8, 8, 8, 6, 6, 4, 3, 3, 3, 5, 7, 7, 8, 8, 7, 5,
+      3, 4, 3, 4, 6, 7, 8, 9, 8, 7, 4, 4, 3, 4, 4, 6, 7, 9, 8, 7, 6, 5, 3, 3, 4,
+      5, 7, 7, 8, 8, 7, 7, 4, 3, 3, 4, 5, 7, 7, 8, 8, 7, 6, 4, 4, 3, 4, 6, 6, 6,
+      6, 5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0,
+    ],
+    ["digital-scan-clear"],
+    665401,
+    74869,
+  ],
+  [
+    "Драматический спад",
+    "Переходы",
+    1.881,
+    "extra.bin",
+    "",
+    0.01,
+    [
+      21, 19, 18, 18, 15, 16, 17, 14, 16, 10, 9, 12, 11, 12, 9, 8, 8, 8, 8, 7,
+      6, 5, 6, 4, 3, 5, 4, 4, 3, 3, 3, 3, 2, 2, 2, 3, 2, 2, 2, 2, 2, 1, 2, 2, 1,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["faller-2s-strong"],
+    740270,
+    264888,
+  ],
+  [
+    "Таймер",
+    "Интерфейс",
+    1.102,
+    "extra.bin",
+    "",
+    0.003,
+    [
+      15, 1, 6, 6, 6, 5, 5, 4, 6, 7, 7, 7, 6, 6, 6, 6, 6, 5, 5, 4, 3, 2, 2, 2,
+      1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["time-timer"],
+    1005158,
+    41964,
+  ],
+  [
+    "Разряд",
+    "Удары",
+    0.924,
+    "extra.bin",
+    "",
+    0.126,
+    [
+      6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5,
+      1, 0, 0, 0, 0, 0, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6,
+      6, 6, 6, 6, 6, 6, 5, 1, 0, 0, 0, 0, 0, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+      5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1,
+    ],
+    ["digital-breach"],
+    1047122,
+    38400,
+  ],
+  [
+    "Нарастание",
+    "Переходы",
+    2.195,
+    "extra.bin",
+    "",
+    1.963,
+    [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1,
+      1, 0, 1, 1, 1, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 3, 4, 4, 5, 4, 5, 6,
+      5, 6, 6, 6, 6, 7, 9, 8, 8, 8, 8, 12, 10, 12, 12, 11, 12, 13, 13, 13, 14,
+      13, 16, 19, 17, 17, 14, 19, 16, 20, 22, 16, 15, 7, 4, 2, 1, 0, 0, 0,
+    ],
+    ["riser-2s-strong"],
+    1085522,
+    319028,
+  ],
+  [
+    "Телепорт",
+    "Игры",
+    1.209,
+    "extra.bin",
+    "",
+    1.015,
+    [
+      0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 3, 2, 3, 2, 2, 2, 2, 4, 3,
+      3, 4, 4, 3, 3, 4, 4, 4, 5, 5, 3, 4, 5, 5, 6, 6, 4, 7, 8, 6, 7, 6, 7, 7, 8,
+      6, 7, 7, 6, 7, 6, 8, 6, 8, 9, 8, 8, 9, 7, 8, 7, 10, 9, 12, 9, 9, 9, 9, 8,
+      10, 14, 8, 6, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+    ],
+    ["appear-materialise"],
+    1404550,
+    184190,
+  ],
+  [
+    "Щелчок затвора",
+    "Интерфейс",
+    0.11,
+    "extra.bin",
+    "",
+    0.004,
+    [
+      0, 0, 18, 21, 18, 12, 10, 8, 5, 6, 5, 5, 3, 4, 3, 3, 1, 1, 2, 2, 1, 1, 1,
+      1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9,
+      14, 10, 9, 8, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["mechanical-shutter-light"],
+    1588740,
+    17128,
+  ],
+  [
+    "Звон",
+    "Удары",
+    1.415,
+    "extra.bin",
+    "",
+    0.124,
+    [
+      6, 6, 5, 5, 4, 4, 5, 7, 7, 6, 6, 7, 4, 3, 5, 5, 5, 4, 4, 5, 5, 4, 2, 1, 3,
+      3, 4, 3, 2, 3, 3, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 1, 2,
+      2, 2, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["props-shop-bell"],
+    1605868,
+    61337,
+  ],
+  [
+    "Басовый импульс",
+    "Удары",
+    0.683,
+    "extra.bin",
+    "",
+    0.019,
+    [
+      15, 15, 15, 15, 15, 15, 15, 15, 14, 14, 14, 14, 13, 13, 13, 12, 12, 12,
+      12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 7, 6,
+      6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+    ],
+    ["bass-808-short"],
+    1667205,
+    25685,
+  ],
+  [
+    "Смена сцены",
+    "Переходы",
+    0.542,
+    "extra.bin",
+    "",
+    0.222,
+    [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4,
+      5, 6, 6, 11, 8, 10, 11, 11, 13, 11, 13, 18, 12, 16, 14, 12, 9, 13, 11, 10,
+      9, 9, 7, 10, 6, 5, 6, 5, 4, 2, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    ["whoosh-medium-soft"],
+    1692890,
+    83586,
+  ],
 ];
 function drawReaction(g, i, time) {
   if (i >= 24) return graphic(g, i - 24, time);
@@ -259,44 +644,6 @@ async function gifFile(i) {
   gif.finish();
   return new Blob([gif.bytes()], { type: "image/gif" });
 }
-const synthCache = new Map();
-function synth(i) {
-  if (synthCache.has(i)) return synthCache.get(i);
-  const [, type, duration, base, end, noise, notes] = samples[i],
-    rate = 48000,
-    wave = new Float32Array(Math.round(rate * duration)),
-    tau = Math.PI * 2;
-  let p = 0,
-    seed = i + 1,
-    soft = 0;
-  for (let j = 0; j < wave.length; j++) {
-    let t = j / rate,
-      u = t / duration,
-      step = notes
-        ? Math.min(notes.length - 1, Math.floor(u * notes.length))
-        : 0;
-    let x = notes ? u * notes.length - step : u,
-      transition = type === "Переходы";
-    let f = notes
-      ? base * notes[step]
-      : base * Math.pow(end / base, type === "Удары" ? Math.min(1, u * 7) : u);
-    if (i === 6) f *= 1 + (Math.floor(u * 17) % 3);
-    p += (tau * f) / rate;
-    seed = (seed * 16807) % 2147483647;
-    let n = seed / 1073741824 - 1;
-    soft += 0.17 * (n - soft);
-    let env = transition
-      ? Math.sin(u * Math.PI) ** 1.85
-      : Math.min(1, x * 55) * Math.exp(-5 * x) * Math.min(1, (1 - x) * 40);
-    let tone = Math.sin(p) + 0.22 * Math.sin(2.01 * p) + 0.09 * Math.sin(3 * p);
-    if (i === 6 && (x * 13) % 1 < 0.27) env = 0;
-    wave[j] =
-      0.69 * env * ((1 - noise) * tone + noise * (transition ? soft * 2 : n));
-  }
-  synthCache.set(i, wave);
-  return wave;
-}
-
 function fxURL(f) {
   return "imports/" + f.key + (f.type === "gifs" ? ".gif" : ".sound");
 }
@@ -305,6 +652,8 @@ function restoreFX() {
     if (f.url.startsWith("blob:")) URL.revokeObjectURL(f.url);
   fxImports = (db.fxFiles || []).map((f) => ({ ...f, url: fxURL(f) }));
 }
+let fxListen = 0,
+  fxPlayerURL = "";
 let fxFrame,
   fxAudio,
   fxPlaying,
@@ -318,10 +667,17 @@ const fxKey = (i) => page + "-" + i;
 function fxStop() {
   cancelAnimationFrame(fxFrame);
   cancelAnimationFrame(fxPreview);
+  fxListen++;
   if (fxPlaying) {
-    fxPlaying.stop();
+    fxPlaying.pause();
+    fxPlaying.removeAttribute("src");
+    fxPlaying.load();
     fxPlaying = null;
   }
+  if (fxPlayerURL) URL.revokeObjectURL(fxPlayerURL);
+  fxPlayerURL = "";
+  html("#fxPlayer", "");
+  for (const b of $$(".fxArt.playing")) b.classList.remove("playing");
 }
 function fxName(f) {
   if (f.type === "zoom") return "Зум ×" + f.scale;
@@ -330,7 +686,7 @@ function fxName(f) {
       f.design.title ||
       flatLabel(f.design.photo) ||
       (f.design.sky && sceneSkies[f.design.sky]) ||
-      models3D[f.design.obj]?.[0] ||
+      moRow(f.design.obj)?.[0] ||
       "Анимация"
     );
   return f.mine
@@ -341,16 +697,16 @@ function catalogPage() {
   if (fxTab !== page) {
     fxTab = page;
     fxSearch = "";
-    fxMode = page === "sounds" ? "Подборка" : "Все";
+    fxMode = page === "sounds" ? "События" : "Все";
   }
   let bank = fxBank(),
     sound = page === "sounds";
   return (
     projectBar(current()) +
-    `<div class="between"><div><h2>${sound ? "Звуковые эффекты" : "Реакции Forge"}</h2><small>${bank.length} ${sound ? "аудиофайла · WAV" : "анимации · прозрачный GIF"} · доступны без сети</small></div>
+    `<div class="between"><div><h2>${sound ? "Звуковые эффекты" : "Реакции Forge"}</h2><small>${bank.length}${sound ? "" : " + " + quickLibrary().length + " сцен 3D"} ${sound ? "аудиофайла · WAV" : "анимации · прозрачный GIF"} · доступны без сети</small></div>
  <div class="tools"><input type="search" placeholder="Поиск по названию" id="fxSearch" value="${esc(fxSearch)}">${B("fxImport", "Свой файл", "plus", "mini")}<input hidden type="file" id="fxFile" accept="${sound ? "audio/*" : "image/gif"}"></div></div>
- <div class="wrap">${(sound ? ["Подборка", "Избранное", "Музыка", "Частые", "Классика", "Все", ...new Set(soundBank.map((a) => a[1]))] : ["Все", "Избранное", "Частые", ...new Set(bank.map((a) => a[1]))]).map((t, j) => B("fxMode:" + t, t, j === 1 ? "star" : "", "mini " + (t === fxMode ? "on" : ""))).join("")}</div>
- <div class="between"><small>${sound ? "Моаи и Я гуль — миксы без речи · музыка без вокала" : "Нажми на превью, чтобы проверить готовый GIF"}</small><div class="tools">${sound ? B("fxStop", "Стоп", "stop", "mini") : ""}${B("fxPack", "Сохранить подборку ZIP", "dl", "mini")}${B("nav:room", "Таймлайн", "clip", "mini on")}</div></div><div id="fxGrid" class="fxGrid"></div><small>Свои файлы сохраняются в папке Forge на этом ПК. При добавлении вставки укажи секунду от начала исходного видео.</small>`
+ <div class="wrap">${(sound ? ["Подборка", "Избранное", "События", "Оригиналы", "Музыка", "Частые", "Классика", "Все", ...new Set(soundBank.map((a) => a[1]))] : ["Все", "Избранное", "Сцены 3D", "Частые", ...new Set(bank.map((a) => a[1]))]).map((t, j) => B("fxMode:" + t, t, j === 1 ? "star" : "", "mini " + (t === fxMode ? "on" : ""))).join("")}</div>
+ <div class="between"><small>${sound ? "Моаи и Я гуль — миксы без речи · нажми на источник для скачивания оригинала" : "Во вкладке «Сцены 3D» выбери динамик для вставки вместе со звуком"}</small><div class="tools">${sound ? B("fxStop", "Стоп", "stop", "mini") : ""}${B("fxPack", "Сохранить подборку ZIP", "dl", "mini")}${B("nav:room", "Таймлайн", "clip", "mini on")}</div></div>${sound ? '<div id="fxPlayer"></div>' : ""}<div id="fxGrid" class="fxGrid"></div><small>Свои файлы сохраняются в папке Forge на этом ПК. При добавлении вставки укажи секунду от начала исходного видео.</small>`
   );
 }
 function fxCards() {
@@ -358,14 +714,22 @@ function fxCards() {
     sound = page === "sounds",
     uses = db.fxUses || {},
     fav = db.fxFav || [];
+  const quick = !sound && fxMode === "Сцены 3D";
+  if ($('[data-a="fxPack"]')) $('[data-a="fxPack"]').hidden = quick;
+  if (quick) {
+    html("#fxGrid", quickShelf());
+    quickBind();
+    return;
+  }
   let ids = bank
     .map((a, i) => i)
     .filter(
       (i) =>
         (fxMode === "Все" ||
           (fxMode === "Подборка" && i >= 24 && i < 24 + soundBank.length) ||
+          (fxMode === "Оригиналы" && bank[i][3] === "extra.bin") ||
           (fxMode === "Классика" && i < 24) ||
-          (fxMode === "Музыка" && i >= 24 + soundBank.length) ||
+          (fxMode === "Музыка" && isMusic(i)) ||
           (fxMode === "Частые" && uses[fxKey(i)]) ||
           (fxMode === "Избранное" && fav.includes(fxKey(i))) ||
           bank[i][1] === fxMode) &&
@@ -395,7 +759,7 @@ function fxCards() {
  <div class="between"><small>${bank[i][1]} · ${sound ? bank[i][2] : "1,6"} с</small>${B("fxFav:" + i, "", "star", "mini ghost " + (fav.includes(fxKey(i)) ? "gold" : ""), "Избранное")}</div>
  <button class="fxArt" data-a="fxPlay:${i}" aria-label="Предпросмотр ${esc(bank[i][0])}"><canvas data-fx="${i}" width="400" height="${sound ? 120 : 280}"></canvas>${sound ? I("play") : ""}</button>
  <div class="between"><b>${bank[i][0]}</b><small>${uses[fxKey(i)] ? "× " + uses[fxKey(i)] : ""}</small></div>
- ${sound && bank[i][4] ? `<small>${bank[i][4]}</small>` : ""}<div class="tools">${B("fxAdd:" + i, "В монтаж", "plus", "mini grow")}${Q("fxExport:" + i, "dl", "Скачать " + (sound ? "WAV" : "GIF"))}</div></article>`,
+ ${sound ? B("fxOrigin:" + i, sampleOrigin(i), "", "mini ghost", "Источник и скачивание") : ""}${sound && bank[i][4] ? `<small>${bank[i][4]}</small>` : ""}<div class="tools">${B("fxAdd:" + i, "В монтаж", "plus", "mini grow")}${Q("fxExport:" + i, "dl", "Скачать " + (sound ? "WAV" : "GIF"))}</div></article>`,
         )
         .join("") ||
       empty("Пока ничего. Добавляй в избранное звёздочкой или измени фильтр."),
@@ -404,22 +768,9 @@ function fxCards() {
     let i = +c.dataset.fx,
       g = c.getContext("2d");
     if (sound) {
-      let a = i < 24 ? synth(i) : [];
       g.fillStyle = C[i % 6];
       for (let j = 0; j < 90; j++) {
-        let v =
-          i < 24
-            ? 1
-            : Math.min(
-                58,
-                Math.max(1, bank[i][6]?.[j] || 8 + 25 * Math.sin(j / 7) ** 2),
-              );
-        for (
-          let n = Math.floor((a.length * j) / 90);
-          n < (a.length * (j + 1)) / 90;
-          n += 3
-        )
-          v = Math.max(v, Math.abs(a[n]) * 72);
+        let v = Math.min(58, Math.max(1, bank[i][6]?.[j] ?? 1));
         g.fillRect(4 + j * 4.4, 60 - v, 3, 2 * v);
       }
     } else drawReaction(g, i, 0.18);
@@ -486,16 +837,24 @@ function fxBind() {
     fxFrame = requestAnimationFrame(step);
   }
 }
-async function sampleBuffer(ctx, i) {
-  if (i >= 24) {
-    let r = await fetch(samples[i][3]);
-    if (!r.ok) throw Error("Файл звука недоступен");
-    return ctx.decodeAudioData(await r.arrayBuffer());
+const isMusic = (i) => samples[i]?.[3]?.startsWith("music/");
+let extraAudio;
+async function sampleData(i) {
+  const a = samples[i];
+  if (a[3] === "extra.bin") {
+    if (!extraAudio) {
+      let r = await fetch("extra.bin");
+      if (!r.ok) throw Error("Банк аудио недоступен");
+      extraAudio = await r.arrayBuffer();
+    }
+    return extraAudio.slice(a[8], a[8] + a[9]);
   }
-  let a = synth(i),
-    b = ctx.createBuffer(1, a.length, 48000);
-  b.copyToChannel(a, 0);
-  return b;
+  let r = await fetch(a[3]);
+  if (!r.ok) throw Error("Файл звука недоступен");
+  return r.arrayBuffer();
+}
+async function sampleBuffer(ctx, i) {
+  return ctx.decodeAudioData(await sampleData(i));
 }
 async function fxAction(k, x) {
   let i = +x,
@@ -503,6 +862,10 @@ async function fxAction(k, x) {
     key = fxKey(i),
     audio = page === "sounds";
   switch (k) {
+    case "fxOrigin":
+      return originCard(i);
+    case "fxRaw":
+      return rawSample(x);
     case "fxPack":
       return fxPack(audio);
     case "fxStop":
@@ -529,15 +892,19 @@ async function fxAction(k, x) {
         return;
       }
       fxStop();
-      fxAudio ??= new AudioContext({ sampleRate: 48000 });
-      await fxAudio.resume();
-      let sound = await sampleBuffer(fxAudio, i);
-      if (page !== "sounds") return;
-      fxStop();
-      fxPlaying = fxAudio.createBufferSource();
-      fxPlaying.buffer = sound;
-      fxPlaying.connect(fxAudio.destination);
-      fxPlaying.start();
+      const token = fxListen,
+        bytes = await sampleData(i);
+      if (page !== "sounds" || token !== fxListen) return;
+      fxPlayerURL = URL.createObjectURL(
+        new Blob([bytes], { type: isMusic(i) ? "audio/ogg" : "audio/flac" }),
+      );
+      html(
+        "#fxPlayer",
+        `<b>${esc(samples[i][0])}</b><audio controls preload="auto" src="${fxPlayerURL}"></audio>${B("fxAdd:" + i, "В монтаж", "plus", "mini")}${Q("fxStop", "x", "Закрыть")}`,
+      );
+      fxPlaying = $("#fxPlayer audio");
+      $('[data-a="fxPlay:' + i + '"]')?.classList.add("playing");
+      await fxPlaying.play();
       break;
     case "fxExport":
       download(
@@ -561,7 +928,7 @@ async function fxAction(k, x) {
       p.fx ??= [];
       if (audio && !f.mine) {
         f.duration = samples[i][2];
-        if (i >= 24 + soundBank.length) {
+        if (isMusic(i)) {
           f.volume = 17;
           f.fade = 1.5;
         }

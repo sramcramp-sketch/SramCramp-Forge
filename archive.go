@@ -73,5 +73,8 @@ func archive(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if archiveArtwork(z) != nil {
+		return
+	}
 	z.Close()
 }

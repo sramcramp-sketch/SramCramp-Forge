@@ -48,12 +48,12 @@ function pcSummary(from, to) {
     games: sum(rows, (r) => (r.Steam ? r.ms : 0)),
   };
 }
-function pcList(rows, total) {
+function pcList(rows, total, single = "") {
   return (
     rows
       .map(
         (a) =>
-          `<div class="pcRow">${appSymbol(a.id)}<div class="grow"><div class="between"><b>${esc(a.Name)} ${a.Steam ? "<small>STEAM</small>" : ""}</b><b>${clock(a.ms / 1000, true)}</b></div>${bar((a.ms * 100) / total, a.Steam ? C[4] : C[0])}</div></div>`,
+          `<button type="button" class="pcRow pcClick" data-a="pcInfo:${single || "period"}_${encodeURIComponent(a.id)}">${appSymbol(a.id)}<div class="grow"><div class="between"><b>${esc(a.Name)} ${a.Steam ? "<small>STEAM</small>" : ""}</b><b>${clock(a.ms / 1000, true)}</b></div>${single ? pcSpanLabel(single, a.id) : ""}${bar((a.ms * 100) / total, a.Steam ? C[3] : C[4])}</div></button>`,
       )
       .join("") || empty("Нет активного времени за этот период.")
   );
@@ -75,7 +75,7 @@ function pcBadges(wins) {
 }
 function pcDay(d) {
   const { rows, wins, total } = pcSummary(d, d);
-  return `<div class="between"><h3>Активность на ПК</h3>${pill(clock(total / 1000, true))}</div>${pcList(rows, total)}${wins.length ? "<h3>Достижения Steam</h3>" + pcBadges(wins) : ""}`;
+  return `<div class="between"><h3>Активность на ПК</h3>${pill(clock(total / 1000, true))}</div>${pcList(rows, total, d)}${wins.length ? "<h3>Достижения Steam</h3>" + pcBadges(wins) : ""}`;
 }
 function pcDateMark(d) {
   let entries = Object.entries(pc.history.Days[d] || {}).sort(
@@ -108,7 +108,7 @@ function pcReport() {
   );
   return `<div class="between"><div class="wrap">${pcRange < 5 ? Q("pcShift:-1", "prev", "Предыдущий период") : ""}<h3>${label}</h3>${to < day() ? Q("pcShift:1", "next", "Следующий период") : ""}</div>${pcRange < 5 ? B("pcToday", "Сегодня", "cal", "ghost mini") : ""}</div>
  <div class="stats">${card("clock", "Активное время", clock(total / 1000, true), "Без фоновых окон", C[0])}${card("pad", "Игры Steam", clock(games / 1000, true), "Игр за период · " + fmt(rows.filter((a) => a.Steam).length), C[4])}${card("box", "Программы", clock((total - games) / 1000, true), "Программ · " + fmt(rows.filter((a) => !a.Steam).length), C[2])}${card("cup", "Достижения", wins.length, "Получено в Steam", C[1])}</div>
- <div class="cols"><div class="stack"><div class="box stack tight"><div class="between"><h2>Время по окнам</h2>${Q("pcCSV", "dl", "Экспортировать CSV")}</div>
+ ${pcOverTime(from, to)}<div class="cols"><div class="stack"><div class="box stack tight"><div class="between"><h2>Время по окнам</h2>${Q("pcCSV", "dl", "Экспортировать CSV")}</div>
  <div class="wrap">${[
    ["all", "Все"],
    ["games", "Steam"],
@@ -150,7 +150,11 @@ async function refreshPC() {
     html("#pcLive", pcIndicator());
     if ($("#pcPrefs") && !document.activeElement?.closest("#pcPrefs"))
       html("#pcPrefs", pcPrefsView());
-    if ($("#planGrid") && !document.activeElement?.closest("#planGrid"))
+    if (
+      $("#planGrid") &&
+      !dragJob &&
+      !document.activeElement?.closest("#planGrid")
+    )
       html("#planGrid", planGrid());
     if ($("#dayLog") && !document.activeElement?.closest("#dayLog"))
       html("#dayLog", hourBars(planDay) + pcDay(planDay));
@@ -164,6 +168,15 @@ async function refreshPC() {
         html("#pcReport", pcReport());
     }
     if (page === "home" || page === "stats") {
+      if ($("#deskPC")) {
+        const today = pcSummary(day(), day());
+        html(
+          "#deskPC",
+          today.rows.length
+            ? pcList(today.rows.slice(0, 3), today.total, day())
+            : pcIndicator(),
+        );
+      }
       $$(".cal button[data-a]").forEach((x) => htmlMark(x));
       if ($("#pcStats")) html("#pcStats", pcStats(dates(statsPeriod)));
     }
@@ -191,6 +204,12 @@ async function pcPost(path, body) {
 function pcAction(k, x) {
   let [start, end] = periodDates(pcAnchor, pcRange);
   switch (k) {
+    case "pcInfo": {
+      const split = x.indexOf("_"),
+        scope = x.substring(0, split),
+        key = decodeURIComponent(x.slice(split + 1));
+      return appDetails(key, scope === "period" ? "" : scope);
+    }
     case "pcStartup":
     case "pcLocal":
     case "pcCache":

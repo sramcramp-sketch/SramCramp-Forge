@@ -1,3 +1,4 @@
+import { buildModel, buildSprite } from "./minecraft.js";
 // Orthographic overlay renderer. Geometry is created once per catalog entry.
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -90,15 +91,21 @@ function skinModel(map) {
     return bone;
   }
   const head = part(8, 8, 8, 0, 16, 0, 0, 0, 32, 0);
+  head.position.y = 8;
+  for (const mesh of head.children) mesh.position.y += 8;
   const body = part(8, 12, 4, 0, 8, 0, 16, 16, 16, 32);
   const armR = part(4, 12, 4, -6, 8, 0, 40, 16, 40, 32),
     armL = part(4, 12, 4, 6, 8, 0, 32, 48, 48, 48);
   const legR = part(4, 12, 4, -2, -4, 0, 0, 16, 0, 32),
     legL = part(4, 12, 4, 2, -4, 0, 16, 48, 0, 48);
+  const grip = new T.Group();
+  grip.position.set(0, -10, 0.7);
+  armR.add(grip);
   return {
     node: group,
+    grip,
     animate(t, pose) {
-      const walk = pose === 1,
+      const walk = pose === 1 || pose === 7,
         hold = pose === 2,
         face = pose === 3,
         wave = pose === 4,
@@ -137,6 +144,65 @@ function skinModel(map) {
       );
       legR.rotation.x = swing;
       legL.rotation.x = -swing;
+      body.rotation.x = 0;
+      head.position.set(0, 8, 0);
+      if (pose === 6) {
+        const beat = Math.sin(t * 7);
+        head.rotation.x = 0.07 + beat * 0.31;
+        armL.rotation.z = 0.14;
+        armR.rotation.z = -0.14;
+      }
+      if (pose === 7) {
+        const run = 1.13 * Math.sin(16 * t);
+        group.position.y = 0.075 * Math.abs(run);
+        armR.rotation.x = -run;
+        armL.rotation.x = run;
+        legR.rotation.x = run;
+        legL.rotation.x = -run;
+        head.rotation.x = 0.14;
+      }
+      if (pose === 8) {
+        armL.rotation.z = 1.61 + 0.09 * Math.sin(t * 4);
+        armL.rotation.x = -0.1;
+        head.rotation.y = 0.53;
+        head.rotation.z = -0.09;
+      }
+      if (pose === 9) {
+        const beat = Math.sin(6 * t);
+        armR.rotation.z = -2.38 + beat * 0.19;
+        armL.rotation.z = -armR.rotation.z;
+        group.position.y = 0.17 * Math.abs(beat) - 0.045;
+        head.rotation.x = -0.19;
+        legL.rotation.x = beat * 0.21;
+        legR.rotation.x = -beat * 0.21;
+      }
+      if (pose === 10 || pose === 12) {
+        const v = Math.min(1, t / 1.26),
+          lift =
+            pose === 10 ? Math.sin(Math.PI * Math.min(1, v / 0.63)) ** 2 : 0,
+          strike =
+            pose === 10
+              ? Math.sin(Math.PI * Math.min(1, Math.max(0, v - 0.22) / 0.48)) **
+                2
+              : 0;
+        armR.rotation.set(
+          -1.28 - 0.84 * lift + 0.94 * strike,
+          -0.12,
+          -0.33 - 0.58 * lift + 0.52 * strike,
+        );
+        armL.rotation.set(0.16 + 0.48 * strike, 0, 0.2 + 0.43 * lift);
+        head.rotation.y = -0.17 + 0.59 * strike;
+        head.rotation.x = 0.25 * strike - 0.12 * lift;
+        legL.rotation.x = 0.32;
+        legR.rotation.x = -0.25;
+      }
+      if (pose === 11) {
+        const q = Math.min(1, t * 3),
+          s = q * q * (3 - 2 * q);
+        armR.rotation.set(-1.92 * s, -0.55 * s, -0.12);
+        head.rotation.set(0.49 * s, -0.14, -0.16 * s);
+      }
+      grip.rotation.set(1.38, 0, 0);
     },
   };
 }
@@ -187,7 +253,18 @@ async function build(id, row, skin) {
   let [name, category, index, at, size] = row,
     node,
     clips = [];
-  if (typeof index === "number" || String(index).startsWith("data:model/")) {
+  let tick;
+  if (index && typeof index === "object") {
+    const built = index.elements
+      ? await buildModel(index, picture)
+      : await buildSprite(index, picture);
+    node = built.node;
+    tick = built.tick;
+    tick(0);
+  } else if (
+    typeof index === "number" ||
+    String(index).startsWith("data:model/")
+  ) {
     let model;
     if (typeof index === "number") {
       if (!packs.has(index))
@@ -213,6 +290,7 @@ async function build(id, row, skin) {
   const names = clips.map((c) => c.name.split("|").pop().replaceAll("_", " "));
   let last = -1;
   function animate(t, index) {
+    tick?.(t);
     if (!clips.length) return;
     const i =
       index > 0 && index <= clips.length ? index - 1 : Math.max(0, defaults);
@@ -238,7 +316,7 @@ async function build(id, row, skin) {
     scale = bounds.getSize(new T.Vector3());
   wrap.position.copy(bounds.getCenter(new T.Vector3())).negate();
   group.scale.setScalar(
-    (category === "Блоки" ? 1.22 : clips.length ? 1.38 : 1.55) /
+    (category === "Блоки" ? 1.19 : clips.length ? 1.38 : 1.55) /
       Math.max(0.001, scale.x, scale.y, scale.z),
   );
   return { node: group, animate, names };
@@ -260,15 +338,38 @@ function ensure(id, row, skin) {
     );
   return ready.get(id);
 }
-function render(id, time, yaw, pitch, roll, pose, size = 512) {
+function render(id, time, yaw, pitch, roll, pose, size = 512, held = null) {
   const item = objects.get(id);
   if (!item) return;
   if (renderer.domElement.width !== size) renderer.setSize(size, size, false);
   item.animate(time, pose);
-  item.node.rotation.set(pitch, yaw, roll, "YXZ");
+  item.node.rotation.set(pitch, yaw, roll, id.startsWith("personal_") ? "XYZ" : "YXZ");
+  const prop = item.grip && pose !== 3 && held && objects.get(held.id);
+  let holder;
+  if (prop && prop !== item) {
+    holder = new T.Group();
+    prop.animate(time, 0);
+    prop.node.rotation.set(0, 0, 0);
+    holder.add(prop.node);
+    holder.scale.setScalar(held.size * 0.12);
+    holder.rotation.set(
+      0,
+      (held.side * Math.PI) / 180,
+      (held.angle * Math.PI) / 180,
+    );
+    holder.position.set(held.x * 0.15, held.y * 0.15, 2);
+    item.grip.add(holder);
+  }
   scene.add(item.node);
-  renderer.render(scene, camera);
-  scene.remove(item.node);
+  try {
+    renderer.render(scene, camera);
+  } finally {
+    if (holder) {
+      holder.remove(prop.node);
+      item.grip.remove(holder);
+    }
+    scene.remove(item.node);
+  }
   return renderer.domElement;
 }
 function reset(id) {

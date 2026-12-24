@@ -497,6 +497,7 @@ const tabs = {
   voice: ["Озвучка", "mic"],
   cut: ["Монтаж", "clip"],
   room: ["Таймлайн", "play"],
+  vault: ["Minecraft", "box"],
   motion: ["3D и титры", "spark"],
   pictures: ["Картинки", "image"],
   gifs: ["GIF-реакции", "image"],
@@ -506,6 +507,7 @@ const tabs = {
   release: ["Выпуск", "flag"],
   stats: ["Статистика", "graph"],
   activity: ["Активность ПК", "pad"],
+  rewards: ["Награды", "cup"],
   profile: ["Портфолио", "cup"],
   settings: ["Настройки", "gear"],
 };

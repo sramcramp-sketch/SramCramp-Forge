@@ -22,6 +22,7 @@ import (
 //go:embed ui/*
 var content embed.FS
 var personalSkin string
+var personalArt string
 var root string
 var recent atomic.Int64
 var track atomic.Int64
@@ -88,6 +89,7 @@ func run() error {
 	mux := http.NewServeMux()
 	assets, _ := fs.Sub(content, "ui")
 	mux.Handle("/", http.FileServer(http.FS(assets)))
+	mux.HandleFunc("GET /personal", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(personalArt)) })
 	mux.HandleFunc("GET /skin", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(personalSkin)) })
 	mux.HandleFunc("/state", state)
 	movie := &movieWriter{dir: filepath.Join(root, "Exports")}
@@ -125,6 +127,9 @@ func run() error {
 
 	mux.HandleFunc("/voice/", voice)
 	mux.HandleFunc("/imports/", importedMedia)
+	mux.HandleFunc("GET /collection", artGet)
+	mux.HandleFunc("GET /collection/", artGet)
+	mux.HandleFunc("POST /collection", artPost)
 	mux.HandleFunc("/events", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		f := w.(http.Flusher)

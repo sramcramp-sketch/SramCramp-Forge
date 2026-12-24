@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-const releaseVersion = "1.2.0"
+const releaseVersion = "1.3.0"
 
 // The upgrade snapshot is immutable. A project and its imported files keep their locations.
 func upgradeSnapshot(dir string) error {

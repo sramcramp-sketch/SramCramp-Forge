@@ -426,6 +426,7 @@ function gallery() {
     pill("3D · " + trophies.length + " трофеев") +
     "</div>" +
     missionPanel(current()) +
+    B("nav:rewards", "Цели и награды", "cup", "mini on") +
     trophyToolbar() +
     '<div class="gallery">' +
     trophies
@@ -467,16 +468,13 @@ function reward(i) {
       '<canvas class="model" id="prize" tabindex="0" aria-label="Вращать трофей стрелками"></canvas><div class="center"><h2>' +
       r +
       "</h2><p>" +
-      fmt(v) +
-      " / " +
-      fmt(g) +
-      " · " +
-      units[k] +
+      prizeGoal(i, achievementValues()) +
       "</p><small>Потяни мышью или используй стрелки</small></div>" +
       bar(db.unlocked[i] ? 100 : (v * 100) / g) +
       (db.unlocked[i]
         ? B("role:" + i, "Надеть роль", "cup", "primary")
-        : empty("Роль откроется вместе с наградой.")),
+        : empty("Роль откроется вместе с наградой.")) +
+      prizeExtras(i),
   );
   model($("#prize"), i, true);
 }
@@ -504,4 +502,24 @@ function nextAward(av) {
     fmt(g) +
     "</small></div>"
   );
+}
+
+// Render a shelf of 100 trophies incrementally, including after resizing.
+let prizeObserver;
+function refreshTrophyShelf(first = false) {
+  prizeObserver?.disconnect();
+  if (page !== "profile") return;
+  const hero = $(".trophyStage canvas");
+  if (first && hero) model(hero, +hero.dataset.model, true);
+  prizeObserver = new IntersectionObserver(
+    (entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !target.isConnected) continue;
+        observer.unobserve(target);
+        model(target, +target.dataset.model);
+      }
+    },
+    { rootMargin: "200px 0px" },
+  );
+  $$(".gallery canvas").forEach((c) => prizeObserver.observe(c));
 }

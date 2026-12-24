@@ -40,7 +40,10 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
 
   go('calendar');click('planFull');page.fill('#planNote','Идея выпуска');page.fill('#planEntry','Озвучить интро');click('planAdd');click('planCheck:0');click('planMode:year')
   assert page.locator('.yearMonth').count()==12
-  click('planFull');go('profile');assert page.locator('.award').count()==40
+  click('planFull');go('profile');assert page.locator('.award').count()==100
+  click('planTier:Мифическая');assert page.locator('.award').count()==12
+  go('rewards');assert page.locator('.prList .prLine').count()==100
+  assert page.evaluate('''yearTrack("2024-01-01","2024-12-31",365,52)<365 && yearTrack("2024-01-01","2025-01-01",180,12)===365 && yearTrack("2024-01-01","2025-01-01",179,12)<365''')
   go('motion');until("ForgeObjects.has(mo.obj)");assert page.evaluate("Object.keys(models3D).length")==128
   click('mo_group:Боссы');click('mo_pick:dragon');until("ForgeObjects.has('dragon')")
   click('mo_export');save('mo_out:PNG','dragon.png')
@@ -56,7 +59,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   click('ed_zoom');until('ed?.ready')
   assert page.evaluate('zoomState(edLayers(),.8).scale>1.5 && zoomState(edLayers(),2).scale===1')
   go('gifs');click('fxAdd:41');until('ed?.ready')
-  go('sounds');click('fxAdd:24');until('ed?.ready')
+  go('sounds');click('fxAdd:53');until('ed?.ready')
   click('ed_music');click('fxAdd:44');until('ed?.ready')
   assert page.evaluate('ed.list.filter(f=>f.buffer).length===2')
   click('ed_export');page.select_option('#edFormat',label='WebM')

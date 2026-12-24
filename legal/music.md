@@ -10,3 +10,5 @@
 - Lights · music/5.ogg · [оригинал](https://opengameart.org/sites/default/files/lights_loop.flac)
 - Lonely Night · music/6.ogg · [оригинал](https://opengameart.org/sites/default/files/night_tune3_0.ogg)
 - Knight Templar · music/8.ogg · [оригинал](https://opengameart.org/sites/default/files/knight_templar_0.mp3)
+- Last House on the Left · music/7.ogg · [оригинал](https://opengameart.org/sites/default/files/last_house_on_the_left.flac)
+- Keeping Cool · HoliznaCC0 · music/9.ogg · [сборник](https://opengameart.org/sites/default/files/lo-fi_and_chill_lofi_collection.zip)

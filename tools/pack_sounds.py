@@ -69,3 +69,14 @@ pack('Обратный отсчёт','Напряжение','Перед стар
 pack('Басовый провал','Напряжение','Неожиданный поворот','bass-sub-drop-short')
 Path('ui/soundbank.js').write_text('const soundBank = '+json.dumps(manifest,ensure_ascii=False,indent=1)+';\n',encoding='utf-8')
 
+
+# Save all unmodified stems as well, so the two composites can be unpacked in the UI.
+parts={}
+with Path("ui/wyzowl.bin").open("wb") as stream:
+    for key in sorted({k for row in manifest for k in row[7]}):
+        raw=(root/clips[key]["file"]).read_bytes()
+        assert raw.startswith(b'fLaC')
+        parts[key]=[stream.tell(),len(raw)]
+        stream.write(raw)
+Path('ui/audio-map.js').write_text('const originalFLAC = '+json.dumps(parts,indent=2)+';\n',encoding='utf-8')
+

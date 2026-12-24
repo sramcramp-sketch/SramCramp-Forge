@@ -1,0 +1,130 @@
+# Модели Minecraft Java из ресурс-паков сообщества
+
+Рендерер Forge читает исходные элементы, грани и UV из JSON. Удалены поля, нужные только игровому клиенту. Текстуры без изменений упакованы по SHA-256. У трёх моделей кукол текстура берётся из личного скина пользователя. Торговая марка Minecraft принадлежит Mojang. Эта коллекция не является официальным продуктом Mojang или Microsoft.
+
+## Smith Works - 3d
+
+[Pingoh · Modrinth](https://modrinth.com/resourcepack/smith-works3d) · [версия M1DRzJ2u](https://modrinth.com/resourcepack/smith-works3d/version/M1DRzJ2u) · MIT
+
+Топор · Алмаз, Мотыга · Алмаз, Кирка · Алмаз, Лопата · Алмаз, Меч · Алмаз, Топор · Золото, Мотыга · Золото, Кирка · Золото, Лопата · Золото, Меч · Золото, Топор · Железо, Мотыга · Железо, Кирка · Железо, Лопата · Железо, Меч · Железо, Топор · Незерит, Мотыга · Незерит, Кирка · Незерит, Лопата · Незерит, Меч · Незерит, Топор · Камень, Мотыга · Камень, Кирка · Камень, Лопата · Камень, Меч · Камень, Топор · Дерево, Мотыга · Дерево, Кирка · Дерево, Лопата · Дерево, Меч · Дерево
+
+## 3d claissic tools old
+
+[legend_sdg · Modrinth](https://modrinth.com/resourcepack/3d-claissic-tools) · [версия fM0i2R13](https://modrinth.com/resourcepack/3d-claissic-tools/version/fM0i2R13) · CC-BY-4.0
+
+Топор · Изумруд, Мотыга · Изумруд, Кирка · Изумруд, Лопата · Изумруд, Копьё · Изумруд, Меч · Изумруд
+
+## Spear 3D
+
+[JUPITER_X · Modrinth](https://modrinth.com/resourcepack/the-spear-3d) · [версия HxknopRE](https://modrinth.com/resourcepack/the-spear-3d/version/HxknopRE) · MIT
+
+Копьё · Медь, Копьё · Алмаз, Копьё · Золото, Копьё · Железо, Копьё · Незерит, Копьё · Камень, Копьё · Дерево
+
+## Windswept Mace (2D+3D)
+
+[Konci · Modrinth](https://modrinth.com/resourcepack/windswept-mace) · [версия IklnsQ9k](https://modrinth.com/resourcepack/windswept-mace/version/IklnsQ9k) · MIT
+
+Вихревая булава
+
+## Pinklion's 3D Resource Blocks
+
+[Pinklion · Modrinth](https://modrinth.com/resourcepack/pinklions-3d-resource-blocks) · [версия VoQ8vq1I](https://modrinth.com/resourcepack/pinklions-3d-resource-blocks/version/VoQ8vq1I) · CC-BY-SA-4.0
+
+Медный блок, Алмазный блок, Изумрудный блок, Потемневшая медь, Золотой блок, Железный блок, Лазуритовый блок, Незеритовый блок, Окисленная медь, Редстоун, Старая медь
+
+## Evol's 3D Totems - Angels or Demons?
+
+[Evol-Luci · Modrinth](https://modrinth.com/resourcepack/evols-3d-totems-angels-or-demons) · [версия voBshhqQ](https://modrinth.com/resourcepack/evols-3d-totems-angels-or-demons/version/voBshhqQ) · CC0-1.0
+
+Тотем ангела, Тотем демона
+
+## Bloomings 3D swords
+
+[BloomingCow3665 · Modrinth](https://modrinth.com/resourcepack/bloomings-3d-swords) · [версия rDhw90Ja](https://modrinth.com/resourcepack/bloomings-3d-swords/version/rDhw90Ja) · MIT
+
+Клинок · Алмаз, Клинок · Золото, Клинок · Железо, Клинок · Незерит, Клинок · Камень, Клинок · Дерево
+
+## Better3DSwords
+
+[debianer · Modrinth](https://modrinth.com/resourcepack/better3dswords) · [версия u8WVC1wK](https://modrinth.com/resourcepack/better3dswords/version/u8WVC1wK) · MIT
+
+PvP · Алмаз, PvP · Золото, PvP · Железо, PvP · Незерит, PvP · Камень, PvP · Дерево
+
+## Custom Totem 3D
+
+[spunkyinsaan · Modrinth](https://modrinth.com/resourcepack/custom-totem-3d) · [версия kJAHgs4C](https://modrinth.com/resourcepack/custom-totem-3d/version/kJAHgs4C) · MIT
+
+Мой мини-тотем
+
+## Customizable Totem Plushie
+
+[sniffercraft34 · Modrinth](https://modrinth.com/resourcepack/custom-totem-plushie) · [версия leEXDF29](https://modrinth.com/resourcepack/custom-totem-plushie/version/leEXDF29) · MIT
+
+Плюшевый тотем
+
+## 3D Totem Doll
+
+[Breeztan_awa · Modrinth](https://modrinth.com/resourcepack/3d-totem-doll) · [версия HvSAhyII](https://modrinth.com/resourcepack/3d-totem-doll/version/HvSAhyII) · MIT
+
+Тотем-кукла
+
+## Purple Mace 3d
+
+[acesoysamuel1 · Modrinth](https://modrinth.com/resourcepack/purple-mace-3d) · [версия IVcJiwJQ](https://modrinth.com/resourcepack/purple-mace-3d/version/IVcJiwJQ) · MIT
+
+Булава туманности
+
+## Cute Axolotl Totem
+
+[souralien · Modrinth](https://modrinth.com/resourcepack/cute-axolotl-totem) · [версия DE7Uvmp4](https://modrinth.com/resourcepack/cute-axolotl-totem/version/DE7Uvmp4) · CC-BY-4.0
+
+Тотем аксолотля
+
+## Duck Totem
+
+[tostmakinesi · Modrinth](https://modrinth.com/resourcepack/duck-totem) · [версия EGUPYVjq](https://modrinth.com/resourcepack/duck-totem/version/EGUPYVjq) · MIT
+
+Тотем утки
+
+## Условия
+
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) и [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Указывай автора и ссылку для материалов под CC BY и CC BY-SA. Для производных работ CC BY-SA сохраняй лицензию. При включении материалов MIT сохрани следующие уведомления.
+
+Copyright (c) 2025 Pingoh · Smith Works - 3d
+
+Copyright (c) 2025 JUPITER_X · Spear 3D
+
+Copyright (c) 2024 Konci · Windswept Mace (2D+3D)
+
+Copyright (c) 2025 BloomingCow3665 · Bloomings 3D swords
+
+Copyright (c) 2024 debianer · Better3DSwords
+
+Copyright (c) 2025 spunkyinsaan · Custom Totem 3D
+
+Copyright (c) 2025 sniffercraft34 · Customizable Totem Plushie
+
+Copyright (c) 2026 Breeztan_awa · 3D Totem Doll
+
+Copyright (c) 2026 acesoysamuel1 · Purple Mace 3d
+
+Copyright (c) 2024 tostmakinesi · Duck Totem
+
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

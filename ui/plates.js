@@ -7,6 +7,8 @@ const sceneSkies = [
   "Золотые осколки",
   "Млечный путь",
   "Закат в саванне",
+  "Красный горизонт",
+  "Звёздный коридор",
 ];
 const slideModes = [
   "Снизу",
@@ -16,6 +18,8 @@ const slideModes = [
   "Шторки",
   "Наплыв",
   "Сразу",
+  "Пиксельная волна",
+  "Полосы навстречу",
 ];
 const artPixels = new Map(),
   picCache = new Map();
@@ -73,7 +77,8 @@ async function loadPicture(key) {
 async function ensureScene(m) {
   const [clips] = await Promise.all([
     ensureObj(m.obj),
-    m.sky >= 5 ? loadPicture("sky" + m.sky) : null,
+    m.obj === "skin" && m.hand ? ensureObj(m.hand) : null,
+    m.sky >= 5 && m.sky <= 6 ? loadPicture("sky" + m.sky) : null,
     m.photo ? loadPicture(m.photo) : null,
   ]);
   return clips;
@@ -105,6 +110,33 @@ function drawPlate(g, w, h, m, t) {
     case 4:
       for (let i = 0; i < 10; i++) g.rect((i * w) / 10, 0, w * 0.1 * q + 1, h);
       break;
+    case 7: {
+      const cols = 23,
+        rows = 13;
+      for (let j = 0; j < rows; j++)
+        for (let i = 0; i < cols; i++) {
+          let d =
+            (i / cols) * 0.52 +
+            (j / rows) * 0.2 +
+            ((i * 71 + j * 53) % 17) / 90;
+          const p = clamp((q - d) * 9, 0, 1);
+          if (p)
+            g.rect(
+              (i * w) / cols,
+              (j * h) / rows,
+              (w / cols + 1) * p,
+              h / rows + 1,
+            );
+        }
+      break;
+    }
+    case 8: {
+      for (let i = 0; i < 12; i++) {
+        const d = moEase(clamp((q - i * 0.02) * 1.31, 0, 1));
+        g.rect(i % 2 ? w * (1 - d) : 0, (i * h) / 12, w * d, h / 12 + 1);
+      }
+      break;
+    }
     default:
       g.rect(0, 0, w, h);
       if (m.wipe === 5) g.globalAlpha *= q;
@@ -118,7 +150,8 @@ function drawPlate(g, w, h, m, t) {
     ["#080e20", "#263878", "#82abff"],
     ["#16111b", "#572b1e", "#ffb142"],
   ];
-  if (index >= 5) {
+  if (index === 7 || index === 8) drawHorizon(g, w, h, drift, index === 8);
+  else if (index >= 5) {
     const img = artPixels.get("sky" + index);
     if (img) {
       let k = Math.max(w / img.width, h / img.height) * 1.23,
@@ -382,7 +415,7 @@ function picturesBind() {
           c.height,
           {
             sky: n,
-            wipe: n - 1,
+            wipe: n >= 7 ? n : n - 1,
             strength: 100,
             drift: 75,
             openTime: 0.85,
@@ -469,7 +502,7 @@ async function picAction(k, x) {
   moProject = current().id;
   if (plate) {
     mo.sky = +x;
-    mo.wipe = +x - 1;
+    mo.wipe = mo.sky >= 7 ? mo.sky : +x - 1;
     mo.enter = 0.7;
   } else {
     mo.photo = x;
@@ -494,4 +527,88 @@ async function picAction(k, x) {
   if (apply) return motionAction("mo_apply");
   moRemember();
   nav("motion");
+}
+
+function drawHorizon(g, w, h, time, tunnel) {
+  const tau = 2 * Math.PI;
+  g.save();
+  g.scale(w, h);
+  const grad = g.createLinearGradient(0, 0, 0, 1);
+  grad.addColorStop(0, tunnel ? "#07081b" : "#1d1028");
+  grad.addColorStop(0.59, tunnel ? "#222454" : "#bd3950");
+  grad.addColorStop(1, tunnel ? "#0c0c25" : "#2d1027");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1, 1);
+  if (tunnel) {
+    const px = 0.5 + 0.091 * Math.sin(time * 0.4),
+      py = 0.5 + 0.07 * Math.cos(time * 0.7);
+    for (let i = 0; i < 165; i++) {
+      const a = i * 2.39996,
+        u = ((time * 0.49 + i * 0.618) % 1) ** 2;
+      let dx = Math.sin(a) * 0.67,
+        dy = Math.cos(a) * 1.17;
+      g.strokeStyle = i % 4 ? "#798cf2" : "#d4c3ff";
+      g.lineWidth = 0.0006 + u * 0.0022;
+      g.save();
+      g.globalAlpha *= Math.min(1, u * 2);
+      g.beginPath();
+      g.moveTo(px + dx * u, py + dy * u);
+      g.lineTo(px + dx * u * 1.092, py + dy * u * 1.092);
+      g.stroke();
+      g.restore();
+    }
+    g.translate(px, py);
+    g.scale(h / w, 1);
+    for (let j = 0; j < 10; j++) {
+      const t = (time * 0.32 + j / 10) % 1;
+      g.save();
+      g.rotate(time * 0.15 + t * 0.65);
+      g.globalAlpha *= Math.sin(Math.PI * t) * 0.46;
+      g.strokeStyle = "#b6a2ff";
+      g.lineWidth = 0.002 + t * 0.004;
+      let r = 0.13 + t * t * 0.84;
+      g.strokeRect(-r, -r, r * 2, r * 2);
+      g.restore();
+    }
+  } else {
+    for (let i = 0; i < 70; i++) {
+      let x = (i * 0.618 + time * 0.008) % 1,
+        y = 0.018 + ((i * 17) % 71) / 160;
+      g.fillStyle = i % 4 ? "#f7b38690" : "#ffddc6";
+      g.fillRect(x, y, 0.0015, 0.0026);
+    }
+    g.save();
+    g.translate(0.62, 0.49);
+    g.scale(h / w, 1);
+    g.beginPath();
+    g.arc(0, 0, 0.285, 0, tau);
+    g.clip();
+    const sky = g.createLinearGradient(0, -0.285, 0, 0.285);
+    sky.addColorStop(0, "#ffbf74");
+    sky.addColorStop(1, "#ef1948");
+    g.fillStyle = sky;
+    for (let i = -1; i < 20; i++)
+      g.fillRect(
+        -0.29,
+        -0.29 + i * 0.032 + ((time * 0.018) % 0.032),
+        0.58,
+        0.033 - (0.012 * Math.max(0, i)) / 19,
+      );
+    g.restore();
+    for (let j = 0; j < 3; j++) {
+      g.fillStyle = ["#65203b", "#38192f", "#170f20"][j];
+      let shift = time * 0.37 * (j + 1);
+      for (let i = -1; i < 31; i++) {
+        let ix = i + Math.floor(shift);
+        let wave =
+          (Math.sin(ix * 0.58 + j * 4) +
+            0.43 * Math.sin(ix * 2.2) +
+            Math.cos(ix * 0.27 + j)) *
+          0.061;
+        let y = Math.round((0.66 + wave + j * 0.12) * 28) / 28;
+        g.fillRect((i - (shift % 1)) / 30, y, 0.034, 1);
+      }
+    }
+  }
+  g.restore();
 }

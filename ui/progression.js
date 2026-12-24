@@ -158,7 +158,12 @@ function progressValues(ps) {
     previous = d;
     perfect = Math.max(perfect, run);
   }
+  const seasonDays = active.filter((d) => d >= db.start).length,
+    yearReleases = done.filter((p) => p.published >= db.start).length;
   return {
+    seasonDays,
+    yearReleases,
+    anniversary: yearTrack(db.start, day(), seasonDays, yearReleases),
     releases: done.length,
     fortnight: done.filter((p) => projectSpan(p).success).length,
     perfect,

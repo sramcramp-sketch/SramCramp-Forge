@@ -74,6 +74,7 @@ function planInfo(d, byDay) {
   };
 }
 function planCell(d, byDay, week = false) {
+  const info = planInfo(d, byDay);
   let {
     a,
     apps,
@@ -86,15 +87,12 @@ function planCell(d, byDay, week = false) {
     game,
     total,
     caption,
-  } = planInfo(d, byDay);
-  const flags = [
-    ...new Set([game, ...apps.map((x) => x[0])].filter(Boolean)),
-  ].slice(0, week ? 4 : 2);
+  } = info;
+
   const stars = Object.values(db.unlocked).filter((s) => s === d).length;
-  return `<button data-a="planPick:${d}" class="dayCell ${status} ${d === day() ? "now" : ""} ${d.slice(0, 7) !== planDay.slice(0, 7) && !week ? "outside" : ""}" aria-pressed="${d === planDay}" title="${esc([d, label, caption, clock(total, true)].filter(Boolean).join(" · "))}">
+  return `<button data-a="planPick:${d}" style="--intensity:${Math.min(42, Math.round((agendaMode === "pc" ? total / 28800 : num(a.work) / 5400) * 42))}%" class="dayCell ${agendaClass({ ...info, awards: stars })} ${agendaMode} ${status} ${d === day() ? "now" : ""} ${d.slice(0, 7) !== planDay.slice(0, 7) && !week ? "outside" : ""}" aria-pressed="${d === planDay}" title="${esc([d, label, caption, clock(total, true)].filter(Boolean).join(" · "))}">
  <div class="dayTop"><strong>${+d.slice(-2)}</strong><span>${stars + wins.length ? I("cup") + (stars + wins.length) : status === "missed" ? I("x") : status === "done" ? I("check") : a.note ? "●" : ""}</span></div>
- <div class="dayApps">${flags.map(appSymbol).join("")}${total ? `<small>${dur(total)}</small>` : ""}</div>
- ${caption ? `<em class="${published.length ? "release" : due.length ? "due" : ""}">${esc(caption)}</em>` : ""}
+ ${agendaChips(d, info, week)}
  ${
    week
      ? `<div class="weekBody"><small>${label}</small><b>${dur(num(a.work))}</b>${jobs
@@ -182,7 +180,7 @@ function planDetails() {
     );
   let earned = Object.entries(db.unlocked).filter(([i, dt]) => dt === d);
   return `<div class="between"><h2>${localDate(d, { day: "numeric", month: "long" })}</h2><span class="dayLabel ${status}">${label}</span></div>
- <div class="dayFacts"><div>${lab("Студия")}<b>${dur(num(a.work))}</b></div><div>${lab("На ПК")}<b>${dur(total)}</b></div><div>${lab("За день")}<b>+${dayXP(d) + sum(earned, ([i]) => rankFor(i)[1])} XP</b></div></div>
+ ${agendaCard(d, a)}<div class="dayFacts"><div>${lab("Студия")}<b>${dur(num(a.work))}</b></div><div>${lab("На ПК")}<b>${dur(total)}</b></div><div>${lab("За день")}<b>+${dayXP(d) + sum(earned, ([i]) => rankFor(i)[1])} XP</b></div></div>
  ${published
    .concat(due)
    .map(
@@ -191,7 +189,7 @@ function planDetails() {
    )
    .join("")}
  <div class="between"><h3>Задачи</h3><small>${jobs.filter((t) => t.done).length} / ${jobs.length}</small></div>
- <div class="taskList">${jobs.map((t, i) => `<div class="planTask">${B("planCheck:" + i, esc(t.name), t.done ? "check" : "box", "ghost grow " + (t.done ? "finished" : ""))}${Q("planMove:" + i, "next", "На завтра")}${Q("planDelete:" + i, "trash", "Удалить")}</div>`).join("")}
+ <div class="taskList">${jobs.map((t, i) => `<div class="planTask" data-job="${i}" draggable="${!t.done}" style="--job:${jobInk(t)}" title="${t.done ? "Готово" : "Перетащи на другую дату"}">${B("planCheck:" + i, esc(t.name), t.done ? "check" : "box", "ghost grow " + (t.done ? "finished" : ""))}${Q("ag_change:" + i, "pen", "Название, метка и дата")}${Q("planMove:" + i, "next", "На завтра")}${Q("planDelete:" + i, "trash", "Удалить")}</div>`).join("")}
  <div class="row"><input id="planEntry" placeholder="Добавить задачу" value="${esc(a.draft || "")}" maxlength="160" aria-label="Задача">${Q("planAdd", "plus", "Добавить задачу")}</div></div>
  <label>Заметка дня<textarea id="planNote" rows="3" maxlength="4000" placeholder="Идеи, моменты для монтажа…">${esc(a.note || "")}</textarea></label>
  <div class="between"><small id="planAutosave">Сохраняется автоматически</small>${B("planEdit", "Отметка дня", "pen", "mini ghost")}</div>
@@ -228,8 +226,8 @@ function calendarPage() {
     .join(
       "",
     )}</div>${B("planFull", immersive ? "Выйти" : "На весь экран", "expand", "mini")} </div></div>
- <div class="planBody"><div class="planMain"><div class="planMetrics"><div class="row"><span>${I("check")} <b>${done}</b> с работой</span><span>${I("x")} <b>${miss}</b> пропусков</span><span>${I("fire")} <b>${cadence().chain}</b> серия</span></div><input id="planSearch" type="search" value="${esc(planQuery)}" placeholder="Заметки, игры, задачи" aria-label="Поиск по календарю"></div>
- <div id="planGrid">${planGrid()}</div><div class="between planFoot"><div class="wrap"><span><i class="token done"></i>Работа</span><span><i class="token missed"></i>Пропуск</span><span><i class="token rest"></i>Выходной</span></div>${B("planDeadline", "Срок выпуска", "flag", "mini ghost")}</div></div>
+ <div class="planBody"><div class="planMain"><div class="planMetrics"><div class="row"><span>${I("check")} <b>${done}</b> с работой</span><span>${I("x")} <b>${miss}</b> пропусков</span><span>${I("fire")} <b>${cadence().chain}</b> серия</span></div><input id="planSearch" type="search" value="${esc(planQuery)}" placeholder="Заметки, игры, задачи…" aria-label="Поиск по календарю"></div>
+ ${agendaRibbon()}<div id="planGrid">${planGrid()}</div><div class="between planFoot"><div class="wrap"><span><i class="token done"></i>Работа</span><span><i class="token missed"></i>Пропуск</span><span><i class="token rest"></i>Выходной</span></div>${B("planDeadline", "Срок выпуска", "flag", "mini ghost")}</div></div>
  <div class="dayPanel stack" id="dayPanel">${planDetails()}</div></div></section>`;
 }
 function setImmersive(want) {
@@ -312,6 +310,7 @@ function planAction(k, x) {
       award();
       break;
     case "planMove":
+      if (a().tasks[i].done) return toast("Сначала сними отметку выполнения");
       (ledger(plus(d, 1)).tasks ??= []).push(a().tasks.splice(i, 1)[0]);
       toast("Перенесено на " + dateLabel(plus(d, 1)));
       save(true);

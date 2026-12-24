@@ -10,26 +10,8 @@ function layout() {
   document.body.classList.toggle("still", !db.motion);
   html(
     "#side",
-    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b></div><nav>' +
-      Object.entries(tabs)
-        .map(
-          ([k, [t, i]], j) =>
-            (j === 3
-              ? '<div class="navtitle">Производство</div>'
-              : k === "stats"
-                ? '<div class="navtitle">Мой канал</div>'
-                : "") +
-            B(
-              "nav:" + k,
-              t +
-                (k === "session" && live
-                  ? '<i class="right green dot"></i>'
-                  : ""),
-              i,
-              page === k ? "on" : "",
-            ),
-        )
-        .join("") +
+    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.3</small></div><nav>' +
+      deskNav() +
       '</nav><div class="grow"></div><button data-a="nav:activity" class="ghost mini" id="pcLive">' +
       pcIndicator() +
       '</button><a class="profile" href="https://www.youtube.com/@SramCramp" target="_blank" rel="noreferrer"><div class="avatar"></div><div class="grow"><b>SramCramp</b><small>' +
@@ -41,6 +23,7 @@ function layout() {
   html(
     "header",
     B("menu", "", "menu", "ghost square hamb", "Меню") +
+      B("desk_nav", "", "menu", "ghost square navShrink", "Свернуть меню") +
       "<h1>" +
       tabs[page][0] +
       '</h1><button class="find ghost mini" data-a="search" aria-label="Поиск по студии">' +
@@ -183,76 +166,6 @@ function cal() {
       );
     }).join("") +
     '</div><div class="between sub"><span><i class="dot accent"></i> Работа</span><span>◯ Сегодня</span><span>· Пропуск</span></div></div>'
-  );
-}
-function home(p) {
-  let a = cadence(),
-    start = Math.max(1, span(p.start) + 1),
-    w = count(p);
-  return (
-    '<section class="hero"><div class="info"><div class="label"><i class="dot"></i> ' +
-    (p.published ? "Опубликовано" : "В работе") +
-    " &nbsp; / &nbsp; Minecraft</div><h2>" +
-    esc(p.title) +
-    "</h2><p>" +
-    I("cal") +
-    " &nbsp;" +
-    (p.published ? dateLabel(p.published) : "Выпуск " + runDate(p)) +
-    " &nbsp; · &nbsp; " +
-    p.goal +
-    ' мин</p><div class="wrap">' +
-    B("nav:script", "К сценарию", "pen", "primary") +
-    B("nav:session", live ? "К сессии" : "Начать сессию", "play", "glass") +
-    '</div></div><div class="serial">SC <b> / </b> ' +
-    String(projects().length - projects().indexOf(p)).padStart(3, "0") +
-    "</div></section>" +
-    missionPanel(p, true) +
-    '<div class="stats">' +
-    card(
-      "fire",
-      "Ударная серия",
-      a.chain + " <small>дн.</small>",
-      "Рекорд · " + a.best + " дн.",
-      C[1],
-      "nav:stats",
-    ) +
-    card(
-      "clock",
-      "Время работы",
-      dur(totalWork(p)),
-      "Над этим роликом",
-      C[2],
-      "nav:session",
-    ) +
-    card(
-      "pen",
-      "Сценарий",
-      fmt(w) + " <small>слов</small>",
-      "≈ " + clock(lengthOf(p)) + " с паузами",
-      C[4],
-      "nav:script",
-    ) +
-    card(
-      "people",
-      "Подписчики",
-      fmt(last(db.subs).n),
-      bar((100 * last(db.subs).n) / db.goal, C[3]) +
-        '<div style="margin-top:5px">Цель · ' +
-        fmt(db.goal) +
-        "</div>",
-      C[3],
-      "subs",
-    ) +
-    "</div>" +
-    '<div class="cols">' +
-    stepsView(p) +
-    '<div class="stack"><div class="box stack tight"><div class="between"><h2>Фокус выпуска</h2>' +
-    Q("nav:ideas", "pen", "Изменить фокус") +
-    '</div><div style="font-size:15px;color:#dadbe5">' +
-    esc(p.focus || "Выбери одно улучшение для этого выпуска.") +
-    "</div></div>" +
-    cal() +
-    "</div></div>"
   );
 }
 function projectList() {
@@ -1051,7 +964,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.2.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.3.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -1060,6 +973,7 @@ function nav(k) {
   fxStop();
   full = false;
   if (page === "pictures" && k !== "pictures") picFromMotion = false;
+  if (k === "rewards" || k === "profile") award();
   page = k;
   $("#side").classList.remove("open");
   render(true);
@@ -1080,6 +994,7 @@ function render(animate = false) {
     {
       home,
       calendar: calendarPage,
+      vault: vaultPage,
       motion: motionPage,
       pictures: picturesPage,
       room: roomPage,
@@ -1096,6 +1011,7 @@ function render(animate = false) {
       activity: activityPage,
       gifs: catalogPage,
       sounds: catalogPage,
+      rewards: rewardsPage,
       profile: gallery,
       release,
       settings,
@@ -1111,13 +1027,11 @@ function render(animate = false) {
     });
   }
   if (page === "pictures") picturesBind();
+  if (page === "vault") vaultBind();
   if (page === "motion") motionBind();
   if (page === "room") roomBind();
-  if (page === "home") floatEmbers();
-  if (page === "profile")
-    $$("[data-model]").forEach((x) =>
-      model(x, +x.dataset.model, x.hasAttribute("data-spin")),
-    );
+  if (page === "home") deskBind();
+  refreshTrophyShelf(true);
   if (page === "voice") {
     $$("[data-wave]").forEach((x) =>
       drawWave(x, p.takes.find((t) => t.id === x.dataset.wave).values),
@@ -1220,9 +1134,18 @@ function runClick(a, e) {
     return toast("Сначала останови запись дубля");
   if (rec && k === "nav" && x !== "voice")
     return toast("Останови дубль перед переходом");
+  if (k.startsWith("pr_"))
+    return prizeAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("quick_"))
+    return quickAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("desk_")) return deskAction(k, x);
+  if (k.startsWith("ag_")) return agendaHandle(k, x);
   if (k.startsWith("plan")) return planAction(k, x);
   if (k.startsWith("pic_"))
     return picAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("va_"))
+    return vaultAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("key_")) return keyAction(k, x);
   if (k.startsWith("mo_"))
     return motionAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("ed_"))
@@ -1835,8 +1758,7 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", () => {
   if (page === "script") $$(".scene textarea").forEach(grow);
-  if (page === "profile")
-    $$(".gallery canvas").forEach((x) => model(x, num(x.dataset.model)));
+  if (page === "profile") refreshTrophyShelf();
 });
 async function boot() {
   try {
@@ -1847,6 +1769,7 @@ async function boot() {
     let s = await r.json();
     if (s && !validDB(s)) throw Error();
     db = s || defaults();
+    await mcLoad();
     restoreFX();
     db.sessions.forEach((s) => {
       if (!s.done) {

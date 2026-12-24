@@ -64,7 +64,12 @@ function zoomState(layers, t) {
     };
     const a = f.rise ? ease(local / f.rise) : 1,
       b = f.fall ? ease((f.duration - local) / f.fall) : 1;
-    state = { scale: 1 + (f.scale - 1) * Math.min(a, b), x: f.x, y: f.y };
+    const q = f.pan ? ease(local / f.duration) : 0;
+    state = {
+      scale: 1 + (f.scale - 1) * Math.min(a, b),
+      x: f.x + ((f.endX ?? f.x) - f.x) * q,
+      y: f.y + ((f.endY ?? f.y) - f.y) * q,
+    };
   }
   return state;
 }
@@ -122,6 +127,21 @@ function edPaint(state, t) {
       px = (w * f.x) / 100,
       py = (h * f.y) / 100;
     g.save();
+    if (f.pan) {
+      const x2 = (w * (f.endX ?? f.x)) / 100,
+        y2 = (h * (f.endY ?? f.y)) / 100;
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(x2, y2);
+      g.strokeStyle = "#ffcf73";
+      g.lineWidth = 0.003 * w;
+      g.setLineDash([6, 5]);
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.arc(x2, y2, r * 0.69, 0, Math.PI * 2);
+      g.stroke();
+    }
     g.strokeStyle = "#fff";
     g.shadowColor = "#000";
     g.shadowBlur = 6;
@@ -261,6 +281,8 @@ function edInspector() {
  <div class="mPair">${q("rise", "Наезд, с", 0, 120, 0.05)}${q("fall", "Возврат, с", 0, 120, 0.05)}</div>
  <label>Движение<select data-edit="curve">${["Плавно", "Равномерно", "Резкий вход"].map((n, i) => `<option value="${i}" ${i === f.curve ? "selected" : ""}>${n}</option>`).join("")}</select></label>
  <div class="mPair">${q("x", "Фокус X, %", 0, 100, 0.1)}${q("y", "Фокус Y, %", 0, 100, 0.1)}</div>
+ ${B("ed_pan", f.pan ? "Проезд камеры включён" : "Добавить проезд камеры", "arrow", "mini " + (f.pan ? "on" : ""))}
+ ${f.pan ? `<div class="mPair">${q("endX", "Финиш X, %", 0, 100, 0.1)}${q("endY", "Финиш Y, %", 0, 100, 0.1)}</div><small>Shift + клик по кадру задаёт точку финиша.</small>` : ""}
  <small>Кликни в исходный кадр. Остаток времени — удержание. Возврат 0 даёт резкую склейку.</small><div class="tools">${B("ed_zoomPreset:0", "Удар", "", "mini")}${B("ed_zoomPreset:1", "Плавно", "", "mini")}${B("ed_zoomPreset:2", "Деталь", "", "mini")}</div>`
      : sound
        ? `
@@ -414,7 +436,12 @@ function edWire() {
       : f.design?.photo && !f.design.obj
         ? ["px", "py"]
         : ["ox", "oy"];
+    const sceneTime = Math.min(f.duration, Math.max(0, playHead - f.at));
+    const motionStart = f.design?.keys?.length
+      ? tween(f.design, sceneTime)
+      : null;
     if (f.design) {
+      if (motionStart) Object.assign(f.design, keyValues(motionStart));
       x = f.design[keys[0]];
       y = f.design[keys[1]];
     }
@@ -422,11 +449,25 @@ function edWire() {
     let move = (v) => {
       const [mx, my] = point(v);
       if (f.type === "zoom") {
-        f.x = edRound(mx);
-        f.y = edRound(my);
+        if (e.shiftKey) {
+          f.pan = true;
+          f.endX = edRound(mx);
+          f.endY = edRound(my);
+        } else {
+          f.x = edRound(mx);
+          f.y = edRound(my);
+        }
       } else if (f.design) {
         f.design[keys[0]] = Math.round(clamp(x + mx - a, 0, 100));
         f.design[keys[1]] = Math.round(clamp(y + my - d, 0, 100));
+        if (motionStart) {
+          const t = +Math.min(f.design.duration, sceneTime).toFixed(3);
+          const spare = f.design.keys.filter((p) => Math.abs(p.t - t) > 0.009);
+          if (spare.length < 80)
+            f.design.keys = [...spare, { t, ...keyValues(f.design) }].sort(
+              (a, b) => a.t - b.t,
+            );
+        }
       } else {
         f.x = Math.round(
           clamp(x + (mx - a) / Math.max(0.05, 1 - f.size / 100), 0, 100),
@@ -629,6 +670,15 @@ async function roomAction(k, x) {
       projectAction();
       edRebuild();
       return;
+    case "ed_pan":
+      edCheckpoint();
+      f.pan = !f.pan;
+      f.endX ??= f.x < 50 ? 75 : 25;
+      f.endY ??= f.y;
+      edUpdatePanel();
+      edTick();
+      save();
+      return;
     case "ed_zoomPreset":
       edCheckpoint();
       Object.assign(
@@ -726,7 +776,7 @@ async function roomAction(k, x) {
           x: 50,
           y: 55,
           size: 45,
-          volume: +i >= 44 ? 17 : 60,
+          volume: isMusic(+i) ? 17 : 60,
         }) - 1;
       projectAction();
       return edRebuild();

@@ -46,7 +46,9 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   go('stats');click('day:'+today);assert page.input_value('#dayNote')=='Тест заметки <#>';click('close')
   go('gifs');snap('gifs');click('fxFav:0');click('fxMode:Избранное');assert page.locator('.fxCard').count()==1
   save('fxExport:0','export.gif');click('fxAdd:0')
-  go('sounds');snap('sounds');click('fxPlay:24');save('fxExport:24','export.wav');click('fxAdd:24')
+  go('sounds');snap('sounds');click('fxMode:Оригиналы');assert page.locator('.fxCard').count()==32
+  click('fxMode:Подборка');click('fxOrigin:24');save('fxRaw:24_0','stem.flac');assert Path('stem.flac').read_bytes()[:4]==b'fLaC'
+  click('close');click('fxPlay:24');save('fxExport:24','export.wav');click('fxAdd:24')
   page.set_input_files('#videoFile','clip.webm')
   until('document.querySelector("#film")?.readyState>=2')
   page.locator('summary').filter(has_text='вертикальный').click()
