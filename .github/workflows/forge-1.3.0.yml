@@ -1,0 +1,57 @@
+name: Forge 1.3.0 Windows release
+on:
+  push:
+    branches: [publish/forge-1.3.0]
+    paths: ['.github/workflows/forge-1.3.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sramcramp-sketch/SramCramp-Forge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f966db6463c0a24a40e08fa4fdb064791ef85c0f
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache: false
+      - name: Build and verify the public edition
+        run: |
+          set -euo pipefail
+          python3 tools/prepare.py
+          go test ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o SramCramp-Forge-1.3.0-x64.exe .
+          python3 tests/check_pe.py SramCramp-Forge-1.3.0-x64.exe
+          sha256sum SramCramp-Forge-1.3.0-x64.exe > SHA256SUMS.txt
+      - name: Publish v1.3.0 with SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'FORGE_NOTES'
+          Студия для записи, монтажа видео и планирования выпусков. Windows 10/11 x64.
+          
+          **Скачай SramCramp-Forge-1.3.0-x64.exe**, сохрани в постоянную папку и запусти. Если у тебя уже есть Forge, сначала закрой прежнюю версию. Требуется [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). EXE без цифровой подписи. Контрольная сумма находится в SHA256SUMS.txt.
+          
+          ### Что вошло в 1.3.0
+          
+          - Редактор титров и предметов с ключевыми кадрами, скинами и прозрачным MOV.
+          - 75 позиций из ресурс-паков Java и 128 объектов Forge. Свою развёртку 64×64 можно подключить в редакторе. Для трёх моделей нужен скин.
+          - Монтаж с приближением и движением камеры, 72 GIF-реакции, 52 эффекта и 10 фоновых треков.
+          - План на 14 дней, полноэкранный календарь и 100 достижений, включая 12 мифических.
+          - Статистика приложений и игр с паузой после 10 секунд бездействия.
+          
+          ### Перед первым запуском
+          
+          Автозагрузка при входе в Windows и локальный учёт активного окна включены по умолчанию. Оба можно отключить в разделе «Активность ПК». Полнота достижений Steam зависит от локального кэша и настроек профиля.
+          
+          При обновлении сохраняется резервная копия данных прогресса. В старых проектах проверь звучание 24 заменённых эффектов «Классики». В общедоступной сборке отсутствуют персональные изображения и проекты автора.
+          
+          [Инструкция и ограничения](https://github.com/sramcramp-sketch/SramCramp-Forge/blob/v1.3.0/README.md)
+          FORGE_NOTES
+          gh release create v1.3.0 SramCramp-Forge-1.3.0-x64.exe SHA256SUMS.txt --repo sramcramp-sketch/SramCramp-Forge --target f966db6463c0a24a40e08fa4fdb064791ef85c0f --title 'SramCramp Forge 1.3.0 · Windows x64' --notes-file notes.md
+          gh release view v1.3.0 --repo sramcramp-sketch/SramCramp-Forge --json url,assets,isDraft
