@@ -50,7 +50,10 @@ const vaultOrdered = () => [
 ];
 function vaultKeys(source) {
   const all = vaultOrdered(),
-    other = Object.keys(models3D),
+    other = [
+      ...Object.keys(emblems),
+      ...Object.keys(models3D).filter((k) => !emblems[k]),
+    ],
     custom = Object.keys(db.customArt || {});
   switch (source) {
     case "java":
@@ -70,7 +73,13 @@ function vaultKeys(source) {
     case "mine":
       return custom;
     case "all":
-      return [...all, ...other, ...custom, ...Object.keys(mcCustom)];
+      return [
+        ...Object.keys(emblems),
+        ...all,
+        ...other.filter((k) => !emblems[k]),
+        ...custom,
+        ...Object.keys(mcCustom),
+      ];
     default:
       return Object.keys(mcCustom).filter(
         (k) => mcCustom[k].imported === source,
@@ -101,7 +110,7 @@ function vaultSelect(source) {
 function vaultThumb(k) {
   const a = mcInfo(k);
   if (a?.skin && !mcSkin()) return I("people");
-  let thumb = mcThumb(k) || db.customArt?.[k]?.preview;
+  let thumb = mcThumb(k) || modelThumbs[k] || db.customArt?.[k]?.preview;
   return thumb
     ? `<img draggable="false" alt="" class="${a?.personal || a?.imported ? "crisp" : ""}" loading="lazy" src="${esc(thumb)}">`
     : I("box");

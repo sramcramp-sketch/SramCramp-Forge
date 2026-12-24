@@ -6,11 +6,12 @@ let filter = "all",
   editing = false,
   selected = 0;
 function layout() {
+  applyLook();
   document.body.classList.toggle("focus", full);
   document.body.classList.toggle("still", !db.motion);
   html(
     "#side",
-    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.3</small></div><nav>' +
+    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.4</small></div><nav>' +
       deskNav() +
       '</nav><div class="grow"></div><button data-a="nav:activity" class="ghost mini" id="pcLive">' +
       pcIndicator() +
@@ -26,7 +27,27 @@ function layout() {
       B("desk_nav", "", "menu", "ghost square navShrink", "Свернуть меню") +
       "<h1>" +
       tabs[page][0] +
-      '</h1><button class="find ghost mini" data-a="search" aria-label="Поиск по студии">' +
+      "</h1>" +
+      (![
+        "home",
+        "projects",
+        "calendar",
+        "room",
+        "motion",
+        "cut",
+        "settings",
+      ].includes(page)
+        ? B(
+            "desk_pin",
+            "",
+            "star",
+            "ghost square " + (db.shortcuts?.includes(page) ? "gold" : ""),
+            db.shortcuts?.includes(page)
+              ? "Открепить от меню"
+              : "Закрепить в меню",
+          )
+        : "") +
+      '<button class="find ghost mini" data-a="search" aria-label="Поиск по студии">' +
       I("search") +
       ' <kbd>Ctrl K</kbd></button><span class="save sub">' +
       I("save") +
@@ -899,6 +920,7 @@ function comparison() {
 }
 function settings() {
   return (
+    chooseLook() +
     '<div class="duo"><div class="stack"><div class="box stack"><h2>Рабочий ритм</h2>' +
     field(
       "Длительность сессии по умолчанию, мин",
@@ -925,7 +947,7 @@ function settings() {
           "</label>",
       )
       .join("") +
-    '</div><small>Новое расписание действует с сегодняшнего дня и сохраняет прошлую серию.</small><label class="row"><input type="checkbox" id="motion" ' +
+    '</div><small>До двух выходных с понедельника по воскресенье. Новое расписание действует с сегодняшнего дня и сохраняет прошлую серию.</small><label class="row"><input type="checkbox" id="motion" ' +
     (db.motion ? "checked" : "") +
     '>Анимации и вращение наград</label></div><div class="box stack"><h2>Во время сессии</h2><label class="row"><input type="checkbox" id="track" ' +
     (db.track ? "checked" : "") +
@@ -964,7 +986,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.3.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.4.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -974,6 +996,7 @@ function nav(k) {
   full = false;
   if (page === "pictures" && k !== "pictures") picFromMotion = false;
   if (k === "rewards" || k === "profile") award();
+  if (page !== k) releaseMedia();
   page = k;
   $("#side").classList.remove("open");
   render(true);
@@ -987,7 +1010,9 @@ function render(animate = false) {
   let p = current();
   prompting = false;
   cancelAnimationFrame(promptFrame);
+  const sidePos = $("#side").scrollTop;
   layout();
+  $("#side").scrollTop = sidePos;
   $("main").className = animate && db.motion ? "enter" : "";
   html(
     "main",
@@ -1064,7 +1089,8 @@ let dbImport = null;
 function opts() {
   if (live) return toast("Заверши текущую сессию перед изменением настроек");
   let days = $$(".weekday:checked").map((x) => +x.value);
-  if (!days.length) return toast("Выбери рабочие дни");
+  if (days.join() !== db.days.join() && !canSchedule(days))
+    return toast("До двух выходных в неделю. Проверь также разовые выходные");
   let folder = $("#folder").value.trim().replace(/^"|"$/g, "");
   if ($("#watch").checked && (!folder || !$("#track").checked))
     return toast("Укажи папку и включи определение программ");
@@ -1134,6 +1160,13 @@ function runClick(a, e) {
     return toast("Сначала останови запись дубля");
   if (rec && k === "nav" && x !== "voice")
     return toast("Останови дубль перед переходом");
+  if (k === "look") {
+    db.theme = x;
+    applyLook();
+    save(true);
+    return;
+  }
+  if (["pursue", "resumePlan", "extend"].includes(k)) return aimAction(k, i);
   if (k.startsWith("pr_"))
     return prizeAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("quick_"))
@@ -1146,6 +1179,7 @@ function runClick(a, e) {
   if (k.startsWith("va_"))
     return vaultAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("key_")) return keyAction(k, x);
+  if (k.startsWith("cx_")) return cxAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("mo_"))
     return motionAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("ed_"))
@@ -1319,6 +1353,7 @@ function runClick(a, e) {
       return startSession($("#sessionMinutes").value);
     case "minutes":
       $("#sessionMinutes").value = i;
+      aimInput($("#sessionMinutes"));
       fill("#timer", clock(i * 60));
       return;
     case "pause":
@@ -1595,6 +1630,7 @@ function runClick(a, e) {
       if (!dbImport) return;
       download("SC-before-import.json", JSON.stringify(db), "application/json");
       db = dbImport;
+      closeDays();
       restoreFX();
       dbImport = null;
       db.sessions.forEach((x) => (x.done = true));
@@ -1636,6 +1672,7 @@ document.addEventListener("input", (e) => {
     { s, field, bind, stat, qa, mark } = el.dataset,
     p = current(),
     val = el.type === "checkbox" ? el.checked : el.value;
+  aimInput(el);
   if (el.id === "sessionMinutes" && !live)
     fill("#timer", clock(clamp(num(el.value), 1, 300) * 60));
   if (el.id === "pan" && $("#film"))
@@ -1769,6 +1806,7 @@ async function boot() {
     let s = await r.json();
     if (s && !validDB(s)) throw Error();
     db = s || defaults();
+    if (closeDays()) save(true);
     await mcLoad();
     restoreFX();
     db.sessions.forEach((s) => {

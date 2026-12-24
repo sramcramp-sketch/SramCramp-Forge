@@ -53,19 +53,14 @@ function pcList(rows, total, single = "") {
     rows
       .map(
         (a) =>
-          `<button type="button" class="pcRow pcClick" data-a="pcInfo:${single || "period"}_${encodeURIComponent(a.id)}">${appSymbol(a.id)}<div class="grow"><div class="between"><b>${esc(a.Name)} ${a.Steam ? "<small>STEAM</small>" : ""}</b><b>${clock(a.ms / 1000, true)}</b></div>${single ? pcSpanLabel(single, a.id) : ""}${bar((a.ms * 100) / total, a.Steam ? C[3] : C[4])}</div></button>`,
+          `<button type="button" class="pcRow pcClick" data-a="pcInfo:${single || "period"}_${encodeURIComponent(a.id)}">${appSymbol(a.id)}<div class="grow"><div class="between"><b>${esc(a.Name)} <small style="color:${attentionGroups[focusType(a)][1]}">${attentionGroups[focusType(a)][0]}</small></b><b>${clock(a.ms / 1000, true)}</b></div>${single ? pcSpanLabel(single, a.id) : ""}${bar((a.ms * 100) / total, a.Steam ? C[3] : C[4])}</div></button>`,
       )
       .join("") || empty("Нет активного времени за этот период.")
   );
 }
 function pcBadges(wins) {
   return (
-    wins
-      .map(
-        (b) =>
-          `<div class="pcRow">${appSymbol(b.Game)}<div class="grow"><b>${esc(b.Name)}</b><br><small>${esc(pc.history.Apps[b.Game]?.Name)} · ${b.Day ? new Date(b.At * 1000).toLocaleString("ru", { dateStyle: "short", timeStyle: "short" }) : "Без даты"}</small></div><span class="gold">${I("cup")}</span></div>`,
-      )
-      .join("") ||
+    wins.map(achievementCard).join("") ||
     empty(
       pc.connected
         ? "За период нет загруженных достижений."
@@ -104,14 +99,23 @@ function pcReport() {
       }) + (from !== to ? " — " + dateLabel(to) : "")
     : "За всё время";
   let filtered = rows.filter(
-    (a) => pcFilter === "all" || (pcFilter === "games") === !!a.Steam,
+    (a) =>
+      pcFilter === "all" ||
+      (pcFilter === "steam"
+        ? !!a.Steam
+        : pcFilter === "apps"
+          ? !a.Steam
+          : pcFilter === "sites"
+            ? a.id.startsWith("site:")
+            : focusType(a) === pcFilter),
   );
   return `<div class="between"><div class="wrap">${pcRange < 5 ? Q("pcShift:-1", "prev", "Предыдущий период") : ""}<h3>${label}</h3>${to < day() ? Q("pcShift:1", "next", "Следующий период") : ""}</div>${pcRange < 5 ? B("pcToday", "Сегодня", "cal", "ghost mini") : ""}</div>
- <div class="stats">${card("clock", "Активное время", clock(total / 1000, true), "Без фоновых окон", C[0])}${card("pad", "Игры Steam", clock(games / 1000, true), "Игр за период · " + fmt(rows.filter((a) => a.Steam).length), C[4])}${card("box", "Программы", clock((total - games) / 1000, true), "Программ · " + fmt(rows.filter((a) => !a.Steam).length), C[2])}${card("cup", "Достижения", wins.length, "Получено в Steam", C[1])}</div>
+ ${focusReport(rows, total)}
  ${pcOverTime(from, to)}<div class="cols"><div class="stack"><div class="box stack tight"><div class="between"><h2>Время по окнам</h2>${Q("pcCSV", "dl", "Экспортировать CSV")}</div>
  <div class="wrap">${[
    ["all", "Все"],
-   ["games", "Steam"],
+   ["steam", "Steam"],
+   ["sites", "Сайты"],
    ["apps", "Программы"],
  ]
    .map(([key, title]) =>
@@ -119,7 +123,7 @@ function pcReport() {
    )
    .join("")}</div>
  ${pcList(filtered, total)}</div>
- <div class="box stack tight"><div class="between"><h2>Достижения Steam</h2>${pill(wins.length)}</div><div class="winList">${pcBadges(wins)}</div></div></div>
+ <div class="box stack tight"><div class="between"><h2>Достижения Steam</h2>${pill(wins.length)}</div><small>${pc.prefs?.SteamDetails ? esc(pc.loadingDetails ? "Обновляю данные Steam…" : pc.detailsStatus || "Процент указан для всех игроков этой игры") : "Включи «Редкость и значки» для загрузки данных Steam."}</small>${pc.prefs?.SteamDetails ? B("pcRarity", "Обновить редкость", "down", "mini ghost") : ""}<div class="winList">${pcBadges(wins)}</div></div></div>
  <div class="stack">${cal()}<small>Выбери дату для заметки и подробной статистики. Значок показывает игру с наибольшим временем, при её отсутствии — приложение. Точка отмечает заметку.</small></div></div>`;
 }
 function pcIndicator() {
@@ -210,6 +214,21 @@ function pcAction(k, x) {
         key = decodeURIComponent(x.slice(split + 1));
       return appDetails(key, scope === "period" ? "" : scope);
     }
+    case "pcSites":
+    case "pcDetails":
+      return pcPost(
+        "preferences?option=" +
+          (k === "pcSites" ? "sites" : "details") +
+          "&enabled=" +
+          x,
+        {},
+      )
+        .then(() => {
+          if (page === "settings") render();
+        })
+        .catch((e) => toast(e.message));
+    case "pcRarity":
+      return pcPost("steam-details", {}).catch((e) => toast(e.message));
     case "pcStartup":
     case "pcLocal":
     case "pcCache":

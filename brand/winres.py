@@ -8,14 +8,14 @@ def block(name,data=b"",kids=(),text=True):
     part+=data
     for kid in kids:part=pad(part)+kid
     return pack("<H",len(part))+part[2:]
-props={"CompanyName":"SramCramp","FileDescription":"SramCramp Forge · Студия автора","FileVersion":"1.3.0.0","InternalName":"SramCrampForge","OriginalFilename":"SramCramp-Forge.exe","ProductName":"SramCramp Forge","ProductVersion":"1.3.0"}
-version=block("VS_VERSION_INFO",pack("<13I",0xfeef04bd,0x10000,0x10003,0,0x10003,0,63,0,0x40004,1,0,0,0),[
+props={"CompanyName":"SramCramp","FileDescription":"SramCramp Forge · Студия автора","FileVersion":"1.4.0.0","InternalName":"SramCrampForge","OriginalFilename":"SramCramp-Forge.exe","ProductName":"SramCramp Forge","ProductVersion":"1.4.0"}
+version=block("VS_VERSION_INFO",pack("<13I",0xfeef04bd,0x10000,0x10004,0,0x10004,0,63,0,0x40004,1,0,0,0),[
   block("StringFileInfo",kids=[block("041904B0",kids=[block(k,w(v)) for k,v in props.items()])]),
   block("VarFileInfo",kids=[block("Translation",pack("<HH",0x419,1200),text=False)])
 ],False)
 manifest=b'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-<assemblyIdentity type="win32" name="SramCramp.Forge" version="1.3.0.0" processorArchitecture="amd64"/>
+<assemblyIdentity type="win32" name="SramCramp.Forge" version="1.4.0.0" processorArchitecture="amd64"/>
 <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>
 <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
 </requestedPrivileges></security></trustInfo>

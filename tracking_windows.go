@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -31,33 +32,46 @@ func steamHome() (string, string) {
 	return dir, id
 }
 
-// Read only elapsed idle time and the executable of the foreground process.
-func foreground() (string, int) {
+// Only return a fixed label for recognized services or Minecraft Java.
+func foreground(sites bool) (string, int, string) {
 	li := [2]uint32{8, 0}
 	ok, _, _ := idle.Call(uintptr(unsafe.Pointer(&li)))
 	if ok == 0 {
-		return "", -1
+		return "", -1, ""
 	}
 	n, _, _ := ticks.Call()
 	age := int(uint32(n) - li[1])
 	h, _, _ := fore.Call()
 	if h == 0 {
-		return "", age
+		return "", age, ""
 	}
 	var pid uint32
 	pidOf.Call(h, uintptr(unsafe.Pointer(&pid)))
 	proc, err := syscall.OpenProcess(0x1000, false, pid)
 	if err != nil {
-		return "", age
+		return "", age, ""
 	}
 	defer syscall.CloseHandle(proc)
 	var file [32768]uint16
 	size := uint32(len(file))
 	ok, _, _ = queryPath.Call(uintptr(proc), 0, uintptr(unsafe.Pointer(&file[0])), uintptr(unsafe.Pointer(&size)))
 	if ok == 0 {
-		return "", age
+		return "", age, ""
 	}
-	return syscall.UTF16ToString(file[:size]), age
+	path := syscall.UTF16ToString(file[:size])
+	name := strings.ToLower(filepath.Base(path))
+	service := ""
+	if (sites && browserProcess(name)) || name == "javaw.exe" || name == "java.exe" {
+		var title [1024]uint16
+		caption.Call(h, uintptr(unsafe.Pointer(&title[0])), 1024)
+		text := syscall.UTF16ToString(title[:])
+		if browserProcess(name) {
+			service = recognizedService(text)
+		} else if strings.HasPrefix(strings.ToLower(text), "minecraft ") {
+			service = "Minecraft"
+		}
+	}
+	return path, age, service
 }
 
 var gdi = syscall.NewLazyDLL("gdi32.dll")

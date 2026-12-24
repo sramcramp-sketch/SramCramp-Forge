@@ -9,6 +9,7 @@ const sceneSkies = [
   "Закат в саванне",
   "Красный горизонт",
   "Звёздный коридор",
+  ...scapes.map(([name]) => name),
 ];
 const slideModes = [
   "Снизу",
@@ -77,6 +78,7 @@ async function loadPicture(key) {
 async function ensureScene(m) {
   const [clips] = await Promise.all([
     ensureObj(m.obj),
+    ...eventImages(m).map(loadEventImage),
     m.obj === "skin" && m.hand ? ensureObj(m.hand) : null,
     m.sky >= 5 && m.sky <= 6 ? loadPicture("sky" + m.sky) : null,
     m.photo ? loadPicture(m.photo) : null,
@@ -150,7 +152,8 @@ function drawPlate(g, w, h, m, t) {
     ["#080e20", "#263878", "#82abff"],
     ["#16111b", "#572b1e", "#ffb142"],
   ];
-  if (index === 7 || index === 8) drawHorizon(g, w, h, drift, index === 8);
+  if (index >= 9) landscape(g, w, h, drift, index - 9);
+  else if (index === 7 || index === 8) drawHorizon(g, w, h, drift, index === 8);
   else if (index >= 5) {
     const img = artPixels.get("sky" + index);
     if (img) {
@@ -335,7 +338,7 @@ function picturesPage() {
          .slice(1)
          .map(
            (n, i) =>
-             `<article class="stillTile"><button class="platePreview" data-a="pic_sky:${i + 1}"><canvas data-plate="${i + 1}" width="560" height="315"></canvas></button><div class="between"><div><b>${n}</b><br><small>${i >= 4 ? "Poly Haven · CC0" : "Forge · анимация"}</small></div><div class="tools">${B("pic_sky:" + (i + 1), "В редактор", "pen", "mini")}${Q("pic_bgLayer:" + (i + 1), "plus", "Добавить фоном в монтаж")}</div></div></article>`,
+             `<article class="stillTile"><button class="platePreview" data-a="pic_sky:${i + 1}"><canvas data-plate="${i + 1}" width="560" height="315"></canvas></button><div class="between"><div><b>${n}</b><br><small>${i >= 4 && i <= 5 ? "Poly Haven · CC0" : "Forge · анимация"}</small></div><div class="tools">${B("pic_sky:" + (i + 1), "В редактор", "pen", "mini")}${Q("pic_bgLayer:" + (i + 1), "plus", "Добавить фоном в монтаж")}</div></div></article>`,
          )
          .join("")}</div>`
      : `<div class="stillGrid">${picTiles()}</div>`
@@ -406,6 +409,8 @@ function picturesBind() {
       last = now;
       let time = db.motion ? ((now - start) / 1000) % 5 : 2;
       for (let c of $$("[data-plate]")) {
+        const rect = c.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > innerHeight) continue;
         const n = +c.dataset.plate,
           g = c.getContext("2d");
         g.clearRect(0, 0, c.width, c.height);
@@ -415,7 +420,7 @@ function picturesBind() {
           c.height,
           {
             sky: n,
-            wipe: n >= 7 ? n : n - 1,
+            wipe: n > 8 ? n % 9 : n >= 7 ? n : n - 1,
             strength: 100,
             drift: 75,
             openTime: 0.85,
@@ -502,9 +507,10 @@ async function picAction(k, x) {
   moProject = current().id;
   if (plate) {
     mo.sky = +x;
-    mo.wipe = mo.sky >= 7 ? mo.sky : +x - 1;
+    mo.wipe = mo.sky > 8 ? mo.sky % 9 : mo.sky >= 7 ? mo.sky : +x - 1;
     mo.enter = 0.7;
   } else {
+    delete mo.gif;
     mo.photo = x;
     mo.px = 50;
     mo.py = 50;

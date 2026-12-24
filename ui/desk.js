@@ -2,48 +2,71 @@
 let deskIndex = 0,
   deskGL;
 const navSections = [
-  ["", ["home", "calendar", "rewards", "projects"]],
-  ["Видеостудия", ["room", "motion", "vault", "pictures", "gifs", "sounds"]],
-  [
-    "Производство",
-    [
-      "ideas",
-      "script",
-      "lines",
-      "session",
-      "voice",
-      "cut",
-      "cover",
-      "brand",
-      "release",
-    ],
-  ],
-  ["Мой канал", ["stats", "activity", "profile", "settings"]],
+  ["", ["home", "projects", "calendar"]],
+  ["Монтаж", ["room", "motion", "cut"]],
+  ["Материалы", ["vault", "pictures", "gifs", "sounds"]],
+  ["Подготовка", ["ideas", "script", "lines", "session", "voice"]],
+  ["Публикация", ["cover", "brand", "release"]],
+  ["Прогресс", ["stats", "activity", "rewards", "profile"]],
 ];
 function deskNav() {
   document.body.classList.toggle("thinSide", !!db.thinSide);
-  return navSections
-    .map(
-      ([title, items]) =>
-        (title ? `<div class="navtitle">${title}</div>` : "") +
-        items
-          .map((k) => {
-            const [t, i] = tabs[k];
-            return B(
-              "nav:" + k,
-              `<span>${esc(t)}</span>` +
-                (k === "session" && live
-                  ? '<i class="right green dot"></i>'
-                  : ""),
-              i,
-              page === k ? "on" : "",
-              t,
-            );
-          })
-          .join(""),
-    )
-    .join("");
+  const pinned = Array.isArray(db.shortcuts)
+    ? db.shortcuts.filter((k) => Object.hasOwn(tabs, k)).slice(0, 5)
+    : [];
+  const item = (k) =>
+    B(
+      "nav:" + k,
+      "<span>" +
+        esc(tabs[k][0]) +
+        "</span>" +
+        (k === "session" && live ? '<i class="right green dot"></i>' : ""),
+      tabs[k][1],
+      page === k ? "on" : "",
+      tabs[k][0],
+    );
+  const parts = navSections.map(([title, items], j) => {
+    const entries = items
+      .filter((k) => !pinned.includes(k))
+      .map(item)
+      .join("");
+    if (!entries || j === 0) return entries;
+    if (j === 1) return '<div class="navtitle">' + title + "</div>" + entries;
+    const opened = db.thinSide || items.includes(page) || db.navOpen?.[j];
+    return `<details data-section="${j}" ${opened ? "open" : ""}><summary>${title}</summary>${entries}</details>`;
+  });
+  return (
+    parts[0] +
+    parts[1] +
+    (pinned.length
+      ? '<div class="navtitle">Закреплено</div>' + pinned.map(item).join("")
+      : "") +
+    parts.slice(2).join("") +
+    '<div class="navEnd">' +
+    item("settings") +
+    "</div>"
+  );
 }
+document.addEventListener(
+  "toggle",
+  (e) => {
+    if (
+      e.target.matches?.("nav details[data-section]") &&
+      e.target.isConnected &&
+      !db.thinSide
+    ) {
+      const j = e.target.dataset.section;
+      if (
+        e.target.open === !!db.navOpen?.[j] ||
+        (navSections[j][1].includes(page) && e.target.open)
+      )
+        return;
+      (db.navOpen ??= {})[j] = e.target.open;
+      save();
+    }
+  },
+  true,
+);
 function deskCuts() {
   const blade = mcDefaultSword(),
     skin = !!mcSkin();
@@ -127,13 +150,13 @@ function home(p) {
   const working = pcSummary(day(), day()),
     x = xpState(),
     a = cadence();
-  return `<section class="deskGrid"><div class="coverDesk"><div class="dSky"></div><div class="sunDisc"></div><div class="dSurface"></div>
+  return `<section class="deskGrid"><div class="coverDesk ${db.deskActor ? "withActor" : ""}"><div class="dSky"></div><div class="sunDisc"></div><div class="dSurface"></div>
  <div class="dCopy"><div class="dKicker"><i></i> ${p.published ? "Опубликовано" : "В работе"} <span>/</span> ВЫПУСК ${String(projects().length - projects().indexOf(p)).padStart(2, "0")}</div>
  <h2 class="${p.title.length > 42 ? "dSm" : ""}" title="${esc(p.title)}">${esc(p.title)}</h2>
  <div class="dMeta">${I("cal")} ${p.published ? dateLabel(p.published) : "До " + dateLabel(p.deadline || plus(p.start, 13))} <i></i> ${I("clock")} ${p.goal} мин <i></i> ${progress(p)}% готово</div>
  <div class="dStart">${B("nav:" + screens[stageId], steps[stageId], "arrow", "primary")}${B("nav:room", "Таймлайн", "clip", "glass")}</div></div>
  <button class="dCharacter" data-a="desk_skin" title="Открыть в 3D-редакторе"><canvas id="deskActor" width="640" height="640"></canvas></button>
- <div class="dMenu">${Q("edit", "pen", "Параметры ролика")}${Q("nav:projects", "folder", "Сменить ролик")}</div>
+ <div class="dMenu">${db.theme === "classic" ? "" : Q("desk_art", "image", "Ворон или 3D-персонаж")}${Q("edit", "pen", "Параметры ролика")}${Q("nav:projects", "folder", "Сменить ролик")}</div>
  </div>${deskDay()}
  <div class="dCollection"><div class="between"><div class="row"><h2>Быстрые вставки</h2>${B("nav:vault", "Вся коллекция", "arrow", "mini ghost")}</div><div class="tools">${Q("desk_scroll:-1", "prev", "Назад")}${Q("desk_scroll:1", "next", "Вперёд")}</div></div>
  <div class="dRoll">${deskRoll()}</div></div>
@@ -185,6 +208,10 @@ function deskPreviews() {
   }
 }
 async function deskBind() {
+  if (db.theme !== "classic" && !db.deskActor) {
+    deskPreviews();
+    return;
+  }
   const c = $("#deskActor"),
     g = c.getContext("2d"),
     m = deskActor();
@@ -236,10 +263,24 @@ async function deskBind() {
 }
 function deskAction(k, x) {
   switch (k) {
+    case "desk_pin": {
+      const list = (db.shortcuts ??= []);
+      if (list.includes(page)) db.shortcuts = list.filter((k) => k !== page);
+      else if (list.length < 5) list.push(page);
+      else
+        return toast("Закреплено пять разделов. Сними звезду с одного из них.");
+      save();
+      return layout();
+    }
     case "desk_nav":
       db.thinSide = !db.thinSide;
       save();
       return layout();
+    case "desk_art":
+      db.deskActor = !db.deskActor;
+      save(true);
+      render();
+      return;
     case "desk_skin":
       return openDesign(deskActor());
     case "desk_cut": {

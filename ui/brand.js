@@ -22,7 +22,13 @@ function stampData() {
     if (stampIndex === 2) bottom = p.question || bottom;
     if (stampIndex === 4)
       bottom = boxOfLines().find((x) => !x.archived)?.text || bottom;
-    data = p.brand[stampIndex] = { top, bottom, color: 0, side: 0 };
+    data = p.brand[stampIndex] = {
+      top,
+      bottom,
+      color: 0,
+      side: 0,
+      raven: true,
+    };
   }
   return data;
 }
@@ -82,6 +88,9 @@ function brandView(p) {
         B("stampSide:" + i, t, "", d.side === i ? "on mini" : "mini"),
       )
       .join("") +
+    '</div><div class="tools">' +
+    B("stampIcon:1", "Ворон", "", "mini " + (d.raven ? "on" : "")) +
+    B("stampIcon:0", "Старый знак", "", "mini " + (!d.raven ? "on" : "")) +
     "</div></div></div>" +
     '<div class="box duo"><div><video controls preload="metadata" playsinline poster="art.png" src="ident.mp4" id="ident"></video></div><div class="stack"><div class="label accent">SramCramp · 1,8 секунды · ранняя версия</div><h2>Фирменная перебивка</h2><p>Покажи конфликт в начале. Когда зрителю уже интересно, чем он закончится, поставь короткий знак канала перед первой главой.</p><div class="wrap"><a class="btn" href="ident.mp4" download="SramCramp.mp4">' +
     I("dl") +
@@ -158,34 +167,38 @@ function stampDraw(frame = 48, target = $("#stamp")) {
   g.scale(v, v);
   g.fillStyle = color;
   g.beginPath();
-  g.moveTo(-54, -52);
-  g.lineTo(-24, -26);
-  g.lineTo(24, -26);
-  g.lineTo(54, -52);
-  g.lineTo(54, 16);
-  g.lineTo(24, 49);
-  g.lineTo(-24, 49);
-  g.lineTo(-54, 16);
-  g.closePath();
-  g.fill();
-  g.fillStyle = "#160f17";
-  g.beginPath();
-  g.moveTo(-38, -10);
-  g.lineTo(38, -10);
-  g.lineTo(38, 13);
-  g.lineTo(14, 32);
-  g.lineTo(-14, 32);
-  g.lineTo(-38, 13);
-  g.closePath();
-  g.fill();
-  let blink = Math.abs(t - 2.28) < 0.08 ? 0.15 : 1;
-  for (let a of [-1, 1]) {
-    g.save();
-    g.translate(18 * a, 8);
-    g.rotate(-a * 0.18);
-    g.fillStyle = color;
-    g.fillRect(-10, -6 * blink, 20, 12 * blink);
-    g.restore();
+  if (d.raven) {
+    g.drawImage(logoAsset, -58, -58, 116, 116);
+  } else {
+    g.moveTo(-54, -52);
+    g.lineTo(-24, -26);
+    g.lineTo(24, -26);
+    g.lineTo(54, -52);
+    g.lineTo(54, 16);
+    g.lineTo(24, 49);
+    g.lineTo(-24, 49);
+    g.lineTo(-54, 16);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#160f17";
+    g.beginPath();
+    g.moveTo(-38, -10);
+    g.lineTo(38, -10);
+    g.lineTo(38, 13);
+    g.lineTo(14, 32);
+    g.lineTo(-14, 32);
+    g.lineTo(-38, 13);
+    g.closePath();
+    g.fill();
+    let blink = Math.abs(t - 2.28) < 0.08 ? 0.15 : 1;
+    for (let a of [-1, 1]) {
+      g.save();
+      g.translate(18 * a, 8);
+      g.rotate(-a * 0.18);
+      g.fillStyle = color;
+      g.fillRect(-10, -6 * blink, 20, 12 * blink);
+      g.restore();
+    }
   }
   g.restore();
   let reveal = clamp(Math.min((t - 0.1) / 0.4, (4 - t) / 0.32), 0, 1);
@@ -302,6 +315,7 @@ function brandClick(k, i) {
     });
     return;
   }
+  if (k === "stampIcon") d.raven = !!i;
   if (k === "stampColor") d.color = i;
   if (k === "stampType") stampIndex = i;
   if (k === "stampSide") d.side = i;

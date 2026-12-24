@@ -27,7 +27,10 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   raise AssertionError(expr)
  def button(a):return page.locator('button[data-a="'+a+'"]').first
  def click(a):button(a).click()
- def go(s):page.locator('nav [data-a="nav:'+s+'"]').click()
+ def go(s):
+  btn=page.locator('nav [data-a="nav:'+s+'"]')
+  if not btn.is_visible():btn.locator("..").locator("summary").click()
+  btn.click()
  def snap(s):
   page.wait_for_timeout(350)
   page.screenshot(path=s+'.png')
@@ -44,7 +47,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   click('planTier:Мифическая');assert page.locator('.award').count()==12
   go('rewards');assert page.locator('.prList .prLine').count()==100
   assert page.evaluate('''yearTrack("2024-01-01","2024-12-31",365,52)<365 && yearTrack("2024-01-01","2025-01-01",180,12)===365 && yearTrack("2024-01-01","2025-01-01",179,12)<365''')
-  go('motion');until("ForgeObjects.has(mo.obj)");assert page.evaluate("Object.keys(models3D).length")==128
+  go('motion');until("ForgeObjects.has(mo.obj)");assert page.evaluate("Object.keys(models3D).length")==132
   click('mo_group:Боссы');click('mo_pick:dragon');until("ForgeObjects.has('dragon')")
   click('mo_export');save('mo_out:PNG','dragon.png')
   go('pictures');assert page.locator('.stillTile').count()==58

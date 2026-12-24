@@ -22,6 +22,9 @@ function validDB(x) {
     uuid(s.id) &&
     nonneg(s.start) &&
     nonneg(s.elapsed) &&
+    (s.mode == null ||
+      (Number.isInteger(s.mode) && s.mode >= 0 && s.mode < pursuits.length)) &&
+    [s.aim, s.next].every((t) => t == null || typeof t === "string") &&
     Array.isArray(s.parts) &&
     s.parts.every(
       (y) =>
@@ -40,12 +43,30 @@ function validDB(x) {
         nonneg(z.to),
     );
   function project(p) {
+    if (p.pursuit != null) {
+      const { mode, aim, minutes } = p.pursuit;
+      if (
+        typeof p.pursuit !== "object" ||
+        Array.isArray(p.pursuit) ||
+        (aim != null && typeof aim !== "string") ||
+        (mode != null &&
+          (!Number.isInteger(mode) || mode < 0 || mode >= pursuits.length)) ||
+        (minutes != null && (!nonneg(minutes) || minutes > 300))
+      )
+        return false;
+    }
     if (
       p.fx &&
       !list(
         p.fx,
         (f) =>
-          ["sounds", "gifs", "motion", "zoom"].includes(f.type) &&
+          ["sounds", "gifs", "motion", "zoom", "grade"].includes(f.type) &&
+          (f.type !== "grade" ||
+            ([0, 1, 2, 3].includes(f.mode) &&
+              nonneg(f.amount) &&
+              f.amount <= 100 &&
+              nonneg(f.soft) &&
+              /^#[0-9a-f]{6}$/i.test(f.tint))) &&
           Number.isInteger(f.i) &&
           f.i >= 0 &&
           (f.type !== "zoom" ||
@@ -187,6 +208,17 @@ function validDB(x) {
     if (x?.fxFav && !list(x.fxFav, (s) => typeof s === "string")) return false;
     if (x?.fxUses && !Object.values(x.fxUses).every(nonneg)) return false;
     if (
+      (x?.activityGroups != null &&
+        (typeof x.activityGroups !== "object" ||
+          !Object.values(x.activityGroups).every((k) =>
+            Object.hasOwn(attentionGroups, k),
+          ))) ||
+      (x?.shortcuts != null &&
+        !list(
+          x.shortcuts,
+          (k) => typeof k === "string" && Object.hasOwn(tabs, k),
+        )) ||
+      (x?.navOpen != null && typeof x.navOpen !== "object") ||
       x?.version !== 1 ||
       !dt(x.start) ||
       !uuid(x.active) ||
@@ -251,6 +283,11 @@ function validDB(x) {
       !Object.values(x.daily).every(
         (a) =>
           a &&
+          (!a.miss ||
+            (Object.hasOwn(breakLabels, a.miss.kind) &&
+              typeof a.miss.note === "string" &&
+              a.miss.note.length <= 800)) &&
+          (!a.holiday || dt(a.holiday)) &&
           (!a.note || typeof a.note === "string") &&
           (!a.tasks ||
             list(

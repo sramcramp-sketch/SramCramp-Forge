@@ -49,6 +49,14 @@ function planInfo(d, byDay) {
     today: "Сегодня",
     scheduled: "По плану",
   }[status];
+  if (a.holiday) {
+    status = "holiday";
+    label = "Каникулы";
+  }
+  if (a.miss) {
+    status = protectedDay(d) ? "safe" : "missed";
+    label = breakLabels[a.miss.kind];
+  }
   let jobs = a.tasks || [];
   let game =
     apps.find((x) => pc.history.Apps[x[0]]?.Steam)?.[0] || wins[0]?.Game;
@@ -71,6 +79,7 @@ function planInfo(d, byDay) {
     game,
     total,
     caption,
+    miss: !!a.miss,
   };
 }
 function planCell(d, byDay, week = false) {
@@ -91,7 +100,7 @@ function planCell(d, byDay, week = false) {
 
   const stars = Object.values(db.unlocked).filter((s) => s === d).length;
   return `<button data-a="planPick:${d}" style="--intensity:${Math.min(42, Math.round((agendaMode === "pc" ? total / 28800 : num(a.work) / 5400) * 42))}%" class="dayCell ${agendaClass({ ...info, awards: stars })} ${agendaMode} ${status} ${d === day() ? "now" : ""} ${d.slice(0, 7) !== planDay.slice(0, 7) && !week ? "outside" : ""}" aria-pressed="${d === planDay}" title="${esc([d, label, caption, clock(total, true)].filter(Boolean).join(" · "))}">
- <div class="dayTop"><strong>${+d.slice(-2)}</strong><span>${stars + wins.length ? I("cup") + (stars + wins.length) : status === "missed" ? I("x") : status === "done" ? I("check") : a.note ? "●" : ""}</span></div>
+ <div class="dayTop"><strong>${+d.slice(-2)}</strong><span>${stars + wins.length ? I("cup") + (stars + wins.length) : ""}${rhythmIcon(dayKind(d, status))}</span></div>
  ${agendaChips(d, info, week)}
  ${
    week
@@ -146,6 +155,7 @@ function planGrid() {
               d,
               z.label,
               z.a.note,
+              z.a.miss?.note,
               ...z.jobs.map((x) => x.name),
               ...z.apps.map(([id]) => pc.history.Apps[id]?.Name),
               ...z.wins.map((b) => b.Name),
@@ -179,8 +189,8 @@ function planDetails() {
       planIndex(),
     );
   let earned = Object.entries(db.unlocked).filter(([i, dt]) => dt === d);
-  return `<div class="between"><h2>${localDate(d, { day: "numeric", month: "long" })}</h2><span class="dayLabel ${status}">${label}</span></div>
- ${agendaCard(d, a)}<div class="dayFacts"><div>${lab("Студия")}<b>${dur(num(a.work))}</b></div><div>${lab("На ПК")}<b>${dur(total)}</b></div><div>${lab("За день")}<b>+${dayXP(d) + sum(earned, ([i]) => rankFor(i)[1])} XP</b></div></div>
+  return `<div class="between"><h2>${localDate(d, { day: "numeric", month: "long" })}</h2><span class="dayLabel ${status}">${rhythmIcon(dayKind(d, status))} ${label}</span></div>
+ ${rhythmPanel(d)}${agendaCard(d, a)}<div class="dayFacts"><div>${lab("Студия")}<b>${dur(num(a.work))}</b></div><div>${lab("На ПК")}<b>${dur(total)}</b></div><div>${lab("За день")}<b>+${dayXP(d) + sum(earned, ([i]) => rankFor(i)[1])} XP</b></div></div>
  ${published
    .concat(due)
    .map(
@@ -192,7 +202,7 @@ function planDetails() {
  <div class="taskList">${jobs.map((t, i) => `<div class="planTask" data-job="${i}" draggable="${!t.done}" style="--job:${jobInk(t)}" title="${t.done ? "Готово" : "Перетащи на другую дату"}">${B("planCheck:" + i, esc(t.name), t.done ? "check" : "box", "ghost grow " + (t.done ? "finished" : ""))}${Q("ag_change:" + i, "pen", "Название, метка и дата")}${Q("planMove:" + i, "next", "На завтра")}${Q("planDelete:" + i, "trash", "Удалить")}</div>`).join("")}
  <div class="row"><input id="planEntry" placeholder="Добавить задачу" value="${esc(a.draft || "")}" maxlength="160" aria-label="Задача">${Q("planAdd", "plus", "Добавить задачу")}</div></div>
  <label>Заметка дня<textarea id="planNote" rows="3" maxlength="4000" placeholder="Идеи, моменты для монтажа…">${esc(a.note || "")}</textarea></label>
- <div class="between"><small id="planAutosave">Сохраняется автоматически</small>${B("planEdit", "Отметка дня", "pen", "mini ghost")}</div>
+ <div class="between"><small id="planAutosave">Сохраняется автоматически</small></div>
  ${earned.map(([i]) => B("trophy:" + i, esc(trophies[i][0]) + " · +" + rankFor(i)[1] + " XP", "cup", "mini gold")).join("")}
  <div id="dayLog">${hourBars(d)}${pcDay(d)}</div>${B("day:" + d, "Вся статистика дня", "graph", "mini")}`;
 }
@@ -227,7 +237,7 @@ function calendarPage() {
       "",
     )}</div>${B("planFull", immersive ? "Выйти" : "На весь экран", "expand", "mini")} </div></div>
  <div class="planBody"><div class="planMain"><div class="planMetrics"><div class="row"><span>${I("check")} <b>${done}</b> с работой</span><span>${I("x")} <b>${miss}</b> пропусков</span><span>${I("fire")} <b>${cadence().chain}</b> серия</span></div><input id="planSearch" type="search" value="${esc(planQuery)}" placeholder="Заметки, игры, задачи…" aria-label="Поиск по календарю"></div>
- ${agendaRibbon()}<div id="planGrid">${planGrid()}</div><div class="between planFoot"><div class="wrap"><span><i class="token done"></i>Работа</span><span><i class="token missed"></i>Пропуск</span><span><i class="token rest"></i>Выходной</span></div>${B("planDeadline", "Срок выпуска", "flag", "mini ghost")}</div></div>
+ ${agendaRibbon()}<div id="planGrid">${planGrid()}</div><div class="between planFoot"><div class="wrap"><span><i class="token done"></i>Работа</span><span><i class="token missed"></i>Пропуск</span><span>${rhythmIcon("shield")}Защита</span><span>${rhythmIcon("holiday")}Каникулы</span><span><i class="token rest"></i>Выходной</span></div>${B("planDeadline", "Срок выпуска", "flag", "mini ghost")}</div></div>
  <div class="dayPanel stack" id="dayPanel">${planDetails()}</div></div></section>`;
 }
 function setImmersive(want) {
@@ -241,6 +251,16 @@ function setImmersive(want) {
 function planAction(k, x) {
   let d = planDay,
     i = +x;
+  if (
+    [
+      "planRules",
+      "planReason",
+      "planExplain",
+      "planHoliday",
+      "planHolidayOK",
+    ].includes(k)
+  )
+    return rhythmAction(k, d);
   if (k === "planXP") return xpBreakdown();
   if (k === "planFocus") {
     if (live) return nav("session");
@@ -320,11 +340,59 @@ function planAction(k, x) {
       save(true);
       break;
     case "planEdit":
+      if (d < day() || inHoliday(d)) return toast("День закрыт");
       return modal(
         "Отметка дня",
         `<p>Автоматический пропуск появится после полуночи, если на рабочий день не было ни одной зачтённой активности. Игры и открытые приложения в серию не входят.</p><div class="wrap">${B("planMark:auto", "По расписанию", "cal")}${B("planMark:rest", "Выходной", "pause")}${B("planMark:work", "Рабочий", "timer")}${d <= day() ? B("planMark:done", "Работал вне Forge", "check", "primary") : ""}</div><small>Ручная отметка не добавляет минуты. Автоматически записанные данные останутся.</small>`,
       );
+    case "planSwap":
+      if (
+        d < day() ||
+        x < day() ||
+        !weekOf(d).includes(x) ||
+        !onPlan(d) ||
+        onPlan(x) ||
+        inHoliday(x) ||
+        db.daily[d]?.miss ||
+        db.daily[x]?.miss
+      )
+        return;
+      ledger(x).schedule = "work";
+      a().schedule = "rest";
+      closePop();
+      save(true);
+      break;
     case "planMark":
+      if (
+        d < day() ||
+        inHoliday(d) ||
+        db.daily[d]?.miss ||
+        (x === "done" && d !== day())
+      )
+        return toast("Дата недоступна");
+      if (
+        !scheduledDay(d, ["rest", "work"].includes(x) ? x : "") &&
+        onPlan(d) &&
+        weeklyCounts(d).rest >= 2
+      ) {
+        const moves = weekOf(d).filter(
+          (t) =>
+            t >= day() && !onPlan(t) && !inHoliday(t) && !db.daily[t]?.miss,
+        );
+        if ($("#pop").open && moves.length && x === "rest")
+          return modal(
+            "Перенести выходной",
+            "<p>На этой неделе уже два выходных. Какой из них сделать рабочим, чтобы отдохнуть " +
+              dateLabel(d) +
+              '?</p><div class="wrap">' +
+              moves
+                .map((t) => B("planSwap:" + t, dateLabel(t), "cal"))
+                .join("") +
+              "</div>",
+          );
+        closePop();
+        return toast("Уже два выходных. Сначала назначь один из них рабочим.");
+      }
       a().marked = x === "done";
       a().schedule = x === "rest" || x === "work" ? x : "";
       closePop();
@@ -394,6 +462,7 @@ document.addEventListener("fullscreenchange", () => {
 setInterval(() => {
   if (!db) return;
   if (lastDay !== day()) {
+    if (closeDays()) save(true);
     if (planDay === lastDay) planDay = day();
     lastDay = day();
     calendarMonth = lastDay.slice(0, 7) + "-01";

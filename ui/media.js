@@ -663,7 +663,7 @@ async function shortVideo() {
     let track = stream.getAudioTracks()[0];
     let dest = ctx.createMediaStreamDestination();
     if (track) ctx.createMediaStreamSource(stream).connect(dest);
-    if (list.some((f) => f.buffer) || track) {
+    if (list.some((f) => f.buffer || f.hits?.length) || track) {
       track = dest.stream.getAudioTracks()[0];
       cam.addTrack(track);
     }

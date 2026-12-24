@@ -109,6 +109,7 @@ func (a *activityLog) steamRequest(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "account", 422)
 			return
 		}
+		a.lastDetails = nil
 		a.apiKey = input.Key
 		a.Account = input.ID
 	}
@@ -138,9 +139,9 @@ func achievements(client *http.Client, account, key, id string) ([]badge, error)
 			Success      bool
 			SteamID      string
 			Achievements []struct {
-				APIName, Name string
-				Achieved      int
-				UnlockTime    int64
+				APIName, Name, Description string
+				Achieved                   int
+				UnlockTime                 int64
 			}
 		}
 	}
@@ -159,7 +160,7 @@ func achievements(client *http.Client, account, key, id string) ([]badge, error)
 		if b.UnlockTime > 0 {
 			day = time.Unix(b.UnlockTime, 0).Local().Format(time.DateOnly)
 		}
-		out = append(out, badge{"steam:" + id, b.APIName, b.Name, day, b.UnlockTime})
+		out = append(out, badge{Game: "steam:" + id, Code: b.APIName, Name: b.Name, Day: day, At: b.UnlockTime, Description: b.Description})
 	}
 	return out, nil
 }
@@ -196,7 +197,7 @@ func (a *activityLog) syncSteam() {
 		}
 		if e == nil {
 			for _, b := range list {
-				a.Badges[b.Game+":"+b.Code] = b
+				a.mergeBadge(b)
 			}
 			ok++
 			a.dirty = true
@@ -211,6 +212,9 @@ func (a *activityLog) syncSteam() {
 	a.Lock()
 	defer a.Unlock()
 	a.syncing = false
+	if a.prefs.SteamDetails {
+		go a.refreshDetails(false)
+	}
 	if a.apiKey != key {
 		return
 	}

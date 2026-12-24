@@ -97,6 +97,9 @@ function startSession(min) {
     start: Date.now(),
     end: Date.now() + ms,
     goal: ms / 1000,
+    mode: workMode(current().pursuit),
+    aim: current().pursuit?.aim?.trim() || "",
+    pausedSeconds: 0,
     elapsed: 0,
     words: 0,
     parts: [],
@@ -104,6 +107,7 @@ function startSession(min) {
     paused: false,
     done: false,
   };
+  current().pursuit = { mode: live.mode };
   db.sessions.push(live);
   segment();
   track();
@@ -177,10 +181,12 @@ function pause() {
   if (!live.paused) {
     tick(Date.now());
     if (!live) return;
+    live.breakAt = Date.now();
     live.paused = true;
     live.left = Math.max(0, live.end - Date.now());
     stopMonitor();
   } else {
+    live.pausedSeconds += (Date.now() - live.breakAt) / 1000;
     live.paused = false;
     live.end = Date.now() + live.left;
     live.last = Date.now();
@@ -199,6 +205,7 @@ function finish(show = true) {
   stopMonitor();
   s.done = true;
   s.stopped = Date.now();
+  if (s.paused) s.pausedSeconds += (s.stopped - s.breakAt) / 1000;
   track();
   save(true);
   if (pipWin) pipWin.close();
@@ -311,6 +318,7 @@ function sessionDetail(s) {
     "</b>" +
     pill(clock(s.elapsed) + " из " + clock(s.goal)) +
     "</div>" +
+    pursuitReport(s) +
     sessionRibbon(s) +
     s.parts
       .map(
@@ -362,6 +370,7 @@ function logList(sessions) {
             dateLabel(day(x.start)) +
             " · " +
             local(x.start) +
+            (x.mode != null ? " · " + pursuits[workMode(x)][0] : "") +
             "</b><br><small>" +
             esc(
               [
@@ -628,6 +637,7 @@ function sessionView(p) {
         live.paused ? "play" : "pause",
         "primary",
       ) +
+      B("extend", "+5 мин", "plus", "mini") +
       B("stop", "Завершить", "stop") +
       B(
         "pip",
@@ -642,12 +652,14 @@ function sessionView(p) {
         .map((t) => B("minutes:" + t, t + " мин", "", "mini"))
         .join("") +
       '<input style="width:82px" aria-label="Минуты" id="sessionMinutes" type="number" min="1" max="300" value="' +
-      db.minutes +
+      (p.pursuit?.minutes ?? db.minutes) +
       '"></div>' +
       B("start", "Начать сессию", "play", "primary");
   return (
     projectBar(p) +
-    '<div class="cols"><div class="stack"><div class="box center panel stack">' +
+    '<div class="cols"><div class="stack"><div class="box panel stack sessionBase">' +
+    pursuitView(p) +
+    '<div class="center stack sessionClock">' +
     lab(live ? '<span id="liveApp">Сессия</span>' : "Время на ролик") +
     '<div class="timer" id="timer"></div><div id="timerBar">' +
     bar(0) +
@@ -665,7 +677,7 @@ function sessionView(p) {
         pill('<b id="liveRec"></b> OBS') +
         pill('<b id="overlap"></b> OBS + игра') +
         "</div>") +
-    '</div><div class="box stack"><div class="between"><h2>Метки для монтажа</h2>' +
+    '</div></div><div class="box stack"><div class="between"><h2>Метки для монтажа</h2>' +
     B("nav:cut", "Все метки", "next", "plain") +
     "</div><small>" +
     (live
@@ -676,6 +688,13 @@ function sessionView(p) {
     '</div><div id="marks">' +
     marksList(p) +
     '</div></div></div><div class="stack">' +
+    (live
+      ? '<label class="box stack tight">С чего продолжить<input data-after="' +
+        live.id +
+        '" maxlength="160" placeholder="Например, вырезать паузу в первой сцене" value="' +
+        esc(live.next) +
+        '"></label>'
+      : "") +
     obsBox() +
     (live
       ? '<div class="box stack"><h3>Активность</h3><div id="nowApps" class="stack"></div><div class="line"></div><div class="between"><b id="soundState">Микрофон выключен</b><time id="voiced"></time></div>' +

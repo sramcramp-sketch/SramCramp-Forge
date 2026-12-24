@@ -142,7 +142,19 @@ func readLocalBadges(data, schema kvData, app string) ([]badge, bool) {
 			} else {
 				at = 0
 			}
-			out = append(out, badge{"steam:" + app, code, title, d, at})
+			display := definition.child("display")
+			desc := display.child("desc")
+			text := desc.child("russian").text
+			if text == "" {
+				text = desc.child("english").text
+			}
+			if text == "" {
+				text = desc.text
+			}
+			if strings.HasPrefix(text, "#") {
+				text = ""
+			}
+			out = append(out, badge{Game: "steam:" + app, Code: code, Name: title, Day: d, At: at, Description: text, Icon: iconName(display.child("icon").text)})
 		}
 	}
 	return out, true
@@ -269,16 +281,7 @@ func (a *activityLog) scanStats(root, id string) {
 				a.dirty = true
 			}
 			for _, b := range wins {
-				key := b.Game + ":" + b.Code
-				prev, exists := a.Badges[key]
-				if !exists || prev.At == 0 && b.At != 0 || prev.Name == prev.Code && b.Name != b.Code {
-					if prev.At > 0 {
-						b.At = prev.At
-						b.Day = prev.Day
-					}
-					a.Badges[key] = b
-					a.dirty = true
-				}
+				a.mergeBadge(b)
 			}
 		}
 		a.Unlock()

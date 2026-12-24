@@ -170,6 +170,7 @@ const moRow = (id) =>
 function validMotion(m) {
   return (
     m &&
+    validExtras(m) &&
     validGrip(m) &&
     validCurve(m) &&
     Object.keys(moDefaults).every(
@@ -238,11 +239,25 @@ const moDims = (m, w = 1280) =>
       : [w, Math.round((w * 9) / 16)];
 const moEase = (q) => 1 - (1 - clamp(q, 0, 1)) ** 3;
 function drawMotion(g, w, h, m, t, duration) {
+  const elapsed = t;
+  t = sceneTimeAt(m, t);
   m = tween(m, t);
   const scale = Math.min(w / 1.26, h),
     u = clamp(t / Math.max(0.001, m.enter), 0, 1),
     e = moEase(u),
-    end = m.exit ? clamp((duration - t) / m.exit, 0, 1) : 1,
+    end = m.exit
+      ? clamp(
+          (duration - elapsed) /
+            (m.hold
+              ? Math.min(
+                  m.exit,
+                  Math.max(0.001, duration - m.duration - m.hold),
+                )
+              : m.exit),
+          0,
+          1,
+        )
+      : 1,
     phase = m.freeze > 0 ? Math.min(m.freeze, t) : t;
   const s = phase * m.speed,
     rad = Math.PI / 180,
@@ -256,7 +271,28 @@ function drawMotion(g, w, h, m, t, duration) {
     g.translate(-w / 2, -h / 2);
   }
   drawPlate(g, w, h, m, t);
-  if (m.photo) drawStill(g, w, h, m, t);
+  if (m.track) {
+    for (const c of m.track.nodes)
+      if (c.flash)
+        flashFrame(
+          g,
+          c.flash === "green" ? 1 : 2,
+          t - cueStart(m, c),
+          Math.min(0.4, m.duration - cueStart(m, c)),
+          0.32,
+        );
+    renderTrack(g, w, h, m, t);
+  }
+  if (m.gif)
+    centerImage(
+      g,
+      frameAt(m.gif, t),
+      (m.px * w) / 100,
+      (m.py * h) / 100,
+      ((scale * m.pSize) / 100) * e,
+      m.pAngle * rad,
+    );
+  else if (m.photo) drawStill(g, w, h, m, t);
   if (m.obj) {
     let rot = m.yaw * rad,
       pitch = m.tilt * rad,
@@ -274,7 +310,11 @@ function drawMotion(g, w, h, m, t, duration) {
     if (m.spin === 5) roll += s * 3;
     if (skin && (m.pose === 1 || m.pose === 7)) {
       x =
-        (s / Math.max(0.1, (m.freeze || duration) * m.speed)) *
+        (s /
+          Math.max(
+            0.1,
+            (m.freeze || (m.hold ? m.duration : duration)) * m.speed,
+          )) *
           (w + side * 0.65) -
         side * 0.325;
       rot += 1.17;
@@ -311,6 +351,7 @@ function drawMotion(g, w, h, m, t, duration) {
       g.restore();
     }
   }
+  if (m.dust) renderDust(g, w, h, m.dust, t);
   if (!m.title && !m.subtitle) {
     g.restore();
     return;
@@ -405,6 +446,10 @@ function drawMotion(g, w, h, m, t, duration) {
     ),
     height = fs * (lines.length * 1.12 - 0.12);
   const unit = fs * 0.12;
+  if (m.track) {
+    const safe = width / 2 + unit * 2;
+    g.translate(clamp(x, safe, w - safe) - x, 0);
+  }
   const plate = (dx, dy, pw, ph, c, r) => {
     g.beginPath();
     g.fillStyle = c;
@@ -580,7 +625,11 @@ function drawMotion(g, w, h, m, t, duration) {
         -height,
         width *
           clamp(
-            (t - m.enter) / Math.max(0.15, duration - m.enter - m.exit),
+            (t - m.enter) /
+              Math.max(
+                0.15,
+                m.hold ? m.duration - m.enter : duration - m.enter - m.exit,
+              ),
             0,
             1,
           ) +
@@ -615,11 +664,15 @@ const moRange = (key, title, min, max, step = 1, unit = "") =>
 function moInspector() {
   const r = moRange,
     s = moSelect;
-  return `<div class="moTabs">${["Текст", "Модель", "Движение", "Фон"].map((n, j) => B("mo_tab:" + j, n, "", "mini " + (moPane === j ? "on" : "ghost"))).join("")}</div><div class="moControls stack">${
-    moPane === 3
-      ? backgroundOptions()
-      : moPane === 0
-        ? `
+  return `<div class="moTabs">${["Текст", "Модель", "Время", "Фон", "Цели и GIF", "Частицы"].map((n, j) => B("mo_tab:" + j, n, "", "mini " + (moPane === j ? "on" : "ghost"))).join("")}</div><div class="moControls stack">${
+    moPane === 4
+      ? cueControls()
+      : moPane === 5
+        ? dustControls()
+        : moPane === 3
+          ? backgroundOptions()
+          : moPane === 0
+            ? `
  <label>Текст<textarea rows="2" data-mo="title" maxlength="500" placeholder="Например, ГЛАВА 1">${esc(mo.title)}</textarea></label>
  <input data-mo="subtitle" maxlength="200" value="${esc(mo.subtitle)}" placeholder="Вторая строка" aria-label="Подзаголовок">
  <div class="mPair">${s("style", "Стиль", moStyles)}${s("font", "Шрифт", moFontNames)}</div>
@@ -627,16 +680,16 @@ function moInspector() {
  ${r("fontSize", "Размер", 3, 44, 1, "%")}${r("tx", "Центр X", 0, 100, 1, "%")}${r("ty", "Центр Y", 0, 100, 1, "%")}
  ${r("angle", "Наклон", -180, 180, 1, "°")}${r("stroke", "Обводка", 0, 24)}${r("shade", "Тень", 0, 100)}${r("tracking", "Интервал", -4, 24)}
  ${s("decoration", "Декор", ["Нет", "Плашка", "Линии", "Искры"])}`
-        : moPane === 1
-          ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
+            : moPane === 1
+              ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
  ${mo.obj ? burstControls() : ""}<div id="moClip">${mo.obj === "skin" ? s("pose", "Действие", moPoses) + gripMenu() : ""}</div>
  ${s("spin", "Вращение", moSpin)}${r("size", "Масштаб", 8, 170, 1, "%")}${r("ox", "Позиция X", -10, 110, 1, "%")}${r("oy", "Позиция Y", -10, 110, 1, "%")}
  ${r("yaw", "Разворот", -180, 180, 1, "°")}${r("tilt", "Наклон", -100, 100, 1, "°")}${r("roll", "Крен", -180, 180, 1, "°")}
  <small>Потяни объект в окне. С зажатым Shift он вращается.</small>`
-          : `
- ${s("entry", "Вход", moEntries)}${s("exitMode", "Выход", ["Без выхода", "Затухание", "Вверх", "Уменьшение"])}
- ${r("duration", "Длина", 0.5, 30, 0.1, " с")}${r("enter", "Вход", 0, 4, 0.05, " с")}${r("exit", "Выход", 0, 4, 0.05, " с")}
- ${r("freeze", "Стоп модели", 0, Math.max(mo.duration, mo.freeze), 0.05, " с")}<small>0 — двигаться весь клип. Затем модель остаётся в выбранной позе.</small>
+              : `
+ ${timingControls()}${s("entry", "Вход", moEntries)}${s("exitMode", "Выход", ["Без выхода", "Затухание", "Вверх", "Уменьшение"])}
+ ${r("enter", "Вход", 0, 4, 0.05, " с")}${r("exit", "Выход", 0, 4, 0.05, " с")}
+ <details><summary>Отдельный стоп модели</summary>${r("freeze", "Стоп модели", 0, Math.max(mo.duration, mo.freeze), 0.05, " с")}<small>0 — двигаться весь клип. Затем модель остаётся в выбранной позе.</small></details>
  ${r("speed", "Скорость", 0.1, 4, 0.1, "×")}${r("opacity", "Непрозрачность", 0, 100, 1, "%")}
  ${curveControls()}${s("ratio", "Холст для скачивания", ["16:9", "1:1", "9:16"])}`
   }</div>`;
@@ -669,7 +722,9 @@ function moGrid() {
 function motionPage(p) {
   if (moProject !== p.id) {
     moProject = p.id;
-    mo = validMotion(p.motionDraft) ? { ...p.motionDraft } : { ...moDefaults };
+    mo = validMotion(p.motionDraft)
+      ? structuredClone(p.motionDraft)
+      : { ...moDefaults };
     moEditing = null;
   }
   const cats = [
@@ -678,25 +733,27 @@ function motionPage(p) {
       ...new Set(vaultKeys(moCatalog).map((k) => moRow(k)[1])),
     ],
     editing = moEditing && p.fx?.includes(moEditing);
-  return `<div class="studioBar between"><div class="row">${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (mo.obj === "skin" ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Шаблоны", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
+  return `<div class="studioBar between"><div class="row">${B("cx_presets", "Сцены", "spark", "mini on")}${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (mo.obj === "skin" ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Мои сцены", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
  <div class="tools">${B("mo_save", "Сохранить", "save", "mini")}${B("mo_export", "Скачать", "dl", "mini")}${B("mo_apply", editing ? "Обновить слой" : "В монтаж · " + clock(playHead), "plus", "primary mini")}</div></div>
  <section class="motionStudio">
- <div class="moShelf"><div class="between"><h3>Модели <small>${vaultKeys(moCatalog).length}</small></h3>${Q("nav:vault", "box", "Коллекция Minecraft")}${Q("mo_import", "plus", "Импортировать PNG, WebP или GLB")}</div>
- <select id="moCatalog" aria-label="Коллекция">${vaultSelect(moCatalog)}</select><input type="search" id="moSearch" placeholder="Копьё, дракон…" value="${esc(moSearch)}"><div class="chips">${cats.map((n) => B("mo_group:" + n, n, "", "mini " + (moGroup === n ? "on" : "ghost"))).join("")}</div>
- <div class="moTiles">${moGrid()}</div><div class="between">${B("mo_import", "Свой объект", "plus", "mini ghost")}${Q("mo_credits", "link", "Источники и лицензии")}</div></div>
- <div class="moSpace"><div class="between"><div class="row">${mo.obj && mo.obj !== "skin" ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${mo.obj === "skin" ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
+ <div class="moShelf"><div class="between"><h3>Модели <small>${vaultKeys(moCatalog).length}</small></h3>${Q("nav:vault", "box", "Коллекция Minecraft")}${B("mo_import", "Импорт", "plus", "mini ghost", "Импортировать PNG, WebP или GLB")}</div>
+ <select id="moCatalog" aria-label="Коллекция">${vaultSelect(moCatalog)}</select><input type="search" id="moSearch" placeholder="Поиск модели…" value="${esc(moSearch)}"><div class="chips">${cats.map((n) => B("mo_group:" + n, n, "", "mini " + (moGroup === n ? "on" : "ghost"))).join("")}</div>
+ <div class="moTiles">${moGrid()}</div><div class="between">${B("nav:room", "К таймлайну", "prev", "mini ghost")}${Q("mo_credits", "link", "Источники и лицензии")}</div></div>
+ <div class="moSpace"><div class="between"><div class="row">${mo.obj && mo.obj !== "skin" ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${mo.obj === "skin" ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
  <div class="moView bg${moBg}"><canvas id="moCanvas"></canvas><div id="moStatus"></div></div>
- <div class="transport row">${Q("mo_play", moPlaying ? "pause" : "play", "Пауза или пуск")}<input type="range" id="moScrub" min="0" max="${mo.duration}" step=".01" value="${moTime}"><small id="moClock"></small>${Q("mo_again", "loop", "Сначала")}</div>
+ <div class="transport row">${Q("mo_play", moPlaying ? "pause" : "play", "Пауза или пуск")}<input type="range" id="moScrub" min="0" max="${sceneLength(mo)}" step=".01" value="${moTime}"><small id="moClock"></small>${Q("mo_again", "loop", "Сначала")}</div>
  ${keyBar()}<div class="between"><b>Оформление</b><small>${mo.obj === "skin" ? "Действия во вкладке «Модель»" : "Перетаскивай текст и предмет"}</small></div>
  <div class="styleGrid">${moPresets.map(([n, s, e, c, a], i) => `<button data-a="mo_preset:${i}" class="moSample s${s} ${mo.style === i ? "picked" : ""}" style="--ink:${c};--accent:${a}">${n}</button>`).join("")}</div>
  </div>
  <div class="moRight">${moInspector()}</div></section><input type="file" id="moFile" hidden accept=".glb,image/png,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
 }
 function motionStop() {
+  stopAudition();
   cancelAnimationFrame(moFrame);
   moListToken++;
 }
 function moRestart() {
+  stopAudition();
   moTime = 0;
   moPlaying = true;
   moStart = performance.now();
@@ -704,7 +761,7 @@ function moRestart() {
 }
 function moRemember() {
   if (moProject !== current().id) return;
-  current().motionDraft = { ...mo };
+  current().motionDraft = structuredClone(mo);
   save();
 }
 function moUpdate(restart = true) {
@@ -777,7 +834,7 @@ function moBindInputs() {
   if (!target) return;
   target.oninput = (e) => {
     let key = e.target.dataset.mo;
-    if (!key) return;
+    if (!key) return cxInput(e.target);
     if (keyProps.includes(key) && mo.keys?.length && moPlaying)
       pausePose(moTime);
     if (key === "hand") {
@@ -791,7 +848,7 @@ function moBindInputs() {
       });
       return moUpdate();
     }
-    const prevDuration = mo.duration;
+
     mo[key] =
       typeof moDefaults[key] === "number" ||
       ["power", "burst", "curve"].includes(key) ||
@@ -814,19 +871,8 @@ function moBindInputs() {
     }
     if (key === "sky") return moUpdate();
     if (["wipe", "picIn"].includes(key)) moRestart();
-    if (key === "duration") {
-      if (mo.keys?.length) {
-        mo.keys = mo.keys.map((point) => ({
-          ...point,
-          t: (point.t * mo.duration) / prevDuration,
-        }));
-        paintKeys();
-      }
-      moTime = Math.min(moTime, mo.duration);
-      $("#moScrub").max = mo.duration;
-      let v = $('[data-mo="freeze"]');
-      if (v) v.max = mo.duration;
-    }
+
+    if (key === "exit" || key === "exitMode") syncClock();
     if (key === "ratio") return moUpdate(false);
     if (
       [
@@ -849,6 +895,8 @@ function moBindInputs() {
   };
 }
 function motionBind() {
+  if (moPane !== 5 || !mo.dust) drawing = false;
+  releaseMedia(eventImages(mo));
   const c = $("#moCanvas"),
     g = c.getContext("2d"),
     token = ++moListToken;
@@ -892,73 +940,108 @@ function motionBind() {
     previous = "";
   function run(now) {
     if (!c.isConnected) return;
-    if (moPlaying) moTime = ((now - moStart) / 1000) % mo.duration;
+    if (moPlaying) moTime = ((now - moStart) / 1000) % sceneLength(mo);
     const key =
       moTime +
       " " +
       JSON.stringify(mo) +
       ForgeObjects.has(mo.obj) +
-      artPixels.size;
+      artPixels.size +
+      [...customMedia.values()].filter((x) => x.loop).length +
+      eventImages(mo).filter((k) => ForgeObjects.has(k)).length;
     if (now - last > 30 && !document.hidden && key !== previous) {
       previous = key;
       last = now;
       g.clearRect(0, 0, c.width, c.height);
-      drawMotion(g, c.width, c.height, mo, moTime, mo.duration);
+      drawMotion(g, c.width, c.height, mo, moTime, sceneLength(mo));
+      if (drawing && mo.dust?.path.length) {
+        g.save();
+        g.strokeStyle = mo.dust.ink;
+        g.lineWidth = 4;
+        g.beginPath();
+        mo.dust.path.forEach(([x, y]) =>
+          g.lineTo((x * c.width) / 100, (y * c.height) / 100),
+        );
+        g.stroke();
+        g.restore();
+      }
       $("#moScrub").value = moTime;
       if ($("#keyRail i"))
-        $("#keyRail i").style.left = (100 * moTime) / mo.duration + "%";
-      fill("#moClock", moTime.toFixed(2) + " / " + mo.duration + " с");
+        $("#keyRail i").style.left = (100 * moTime) / sceneLength(mo) + "%";
+      fill("#moClock", moTime.toFixed(2) + " / " + sceneLength(mo) + " с");
     }
     moFrame = requestAnimationFrame(run);
   }
   moFrame = requestAnimationFrame(run);
   c.onpointerdown = (e) => {
     pausePose(moTime);
+    if (drawing && mo.dust) return drawTrail(c, e);
     const b = c.getBoundingClientRect(),
       at = ((e.clientY - b.top) / b.height) * 100;
     const text =
-      (!mo.obj && !mo.photo) ||
+      (!mo.obj && !mo.photo && !mo.gif && !mo.track) ||
       (mo.title &&
         Math.abs(at - mo.ty) < Math.max(8, mo.fontSize * 0.72) &&
         !e.shiftKey);
-    let photo = mo.photo && (!mo.obj || moPane === 3) && !text;
+    let photo = (mo.photo || mo.gif) && (!mo.obj || moPane === 3) && !text;
     let a = e.shiftKey ? "yaw" : text ? "tx" : photo ? "px" : "ox",
       d = e.shiftKey ? "tilt" : text ? "ty" : photo ? "py" : "oy",
       x = mo[a],
       y = mo[d],
       k = e.shiftKey ? 260 : 100;
+    const target =
+      mo.track &&
+      !text &&
+      !photo &&
+      !e.shiftKey &&
+      Math.abs(at - mo.track.y) < mo.track.size
+        ? mo.track
+        : mo;
+    if (target !== mo) {
+      a = "x";
+      d = "y";
+      x = target.x;
+      y = target.y;
+    }
     c.setPointerCapture(e.pointerId);
     moPlaying = false;
     html('[data-a="mo_play"]', I("play"));
     const startPose = keyValues(mo);
     c.onpointermove = (v) => {
-      mo[a] = Math.round(
+      target[a] = Math.round(
         clamp(
           x + ((v.clientX - e.clientX) / b.width) * k,
           k === 100 ? 0 : -180,
           k === 100 ? 100 : 180,
         ),
       );
-      mo[d] = Math.round(
+      target[d] = Math.round(
         clamp(
           y + ((v.clientY - e.clientY) / b.height) * k,
           k === 100 ? 0 : -100,
           100,
         ),
       );
-      if (mo.keys?.length) rememberPose();
+      if (mo.keys?.length && target === mo) rememberPose();
       for (const key of [a, d]) {
-        let el = $('[data-mo="' + key + '"]');
+        let el =
+          target === mo
+            ? $('[data-mo="' + key + '"]')
+            : $('[data-cx="track.' + key + '"]');
         if (el) {
-          el.value = mo[key];
+          el.value = target[key];
           el.previousElementSibling.textContent =
-            mo[key] + el.previousElementSibling.dataset.unit;
+            target[key] + (el.previousElementSibling.dataset.unit || "");
         }
       }
     };
     c.onlostpointercapture = () => {
       c.onpointermove = null;
-      if (mo.keys?.length && (startPose[a] !== mo[a] || startPose[d] !== mo[d]))
+      if (
+        target === mo &&
+        mo.keys?.length &&
+        (startPose[a] !== mo[a] || startPose[d] !== mo[d])
+      )
         rememberPose();
       moRemember();
     };
@@ -1034,6 +1117,14 @@ async function motionAction(k, x) {
       mo.obj = x;
       moPane = 1;
       moAim();
+      if (emblems[x])
+        Object.assign(mo, {
+          freeze: 0,
+          spin: 4,
+          tilt: x === "glide" ? 3 : 17,
+          yaw: x === "glide" ? 0 : -22,
+          enter: 0.32,
+        });
       if (mcInfo(x)) {
         mo.burst = defaultMove(x);
         mo.power = 100;
@@ -1042,7 +1133,7 @@ async function motionAction(k, x) {
         mo.enter = 0.3;
         mo.freeze = 1.35;
       }
-      if (mo.photo) {
+      if (mo.photo || mo.gif) {
         mo.ox = 70;
         mo.px = 27;
         mo.py = mo.oy;
@@ -1059,6 +1150,7 @@ async function motionAction(k, x) {
       moPane = +x;
       return moUpdate(false);
     case "mo_play":
+      stopAudition();
       moPlaying = !moPlaying;
       moStart = performance.now() - moTime * 1000;
       return html('[data-a="mo_play"]', I(moPlaying ? "pause" : "play"));
@@ -1118,7 +1210,7 @@ async function motionAction(k, x) {
       );
     case "mo_commit":
       (db.motionLibrary ??= []).push({
-        ...mo,
+        ...structuredClone(mo),
         name: $("#moName").value.trim() || "Шаблон",
       });
       save(true);
@@ -1140,11 +1232,20 @@ async function motionAction(k, x) {
       save();
       return motionAction("mo_saved");
     case "mo_load":
-      mo = { ...db.motionLibrary[+x] };
+      mo = structuredClone(db.motionLibrary[+x]);
       closePop();
       return moUpdate();
     case "mo_apply": {
-      if (!mo.obj && !mo.title && !mo.subtitle && !mo.photo && !mo.sky)
+      if (
+        !mo.obj &&
+        !mo.title &&
+        !mo.subtitle &&
+        !mo.photo &&
+        !mo.sky &&
+        !mo.gif &&
+        !mo.track &&
+        !mo.dust
+      )
         throw Error("Добавь текст или модель");
       await ensureScene(mo);
       p.fx ??= [];
@@ -1158,12 +1259,12 @@ async function motionAction(k, x) {
         size: 100,
         volume: 0,
         y: 50,
-        duration: mo.duration,
-        design: { ...mo },
+        duration: sceneLength(mo),
+        design: structuredClone(mo),
       };
       if (moEditing && p.fx.includes(moEditing)) {
         moEditing.design = f.design;
-        moEditing.duration = mo.duration;
+        moEditing.duration = f.duration;
         edSelected = p.fx.indexOf(moEditing);
       } else if (mo.sky) {
         p.fx.unshift(f);
@@ -1178,7 +1279,7 @@ async function motionAction(k, x) {
     case "mo_export":
       return modal(
         "Сохранить вставку",
-        `<p>Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
+        `<p>Звук добавляется при экспорте видео через таймлайн. Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
       );
     case "mo_cancel":
       moCancel = true;
@@ -1228,7 +1329,7 @@ async function moDownload(type) {
   const m = { ...mo },
     fps = +$("#moRate").value,
     size = Math.min(+$("#moRes").value, type === "GIF" ? 960 : 1920);
-  const frames = type === "PNG" ? 1 : Math.round(fps * m.duration),
+  const frames = type === "PNG" ? 1 : Math.round(fps * sceneLength(m)),
     files = {},
     c = document.createElement("canvas");
   [c.width, c.height] = moDims(m, size);
@@ -1260,7 +1361,7 @@ async function moDownload(type) {
         c.height,
         m,
         type === "PNG" ? time : j / fps,
-        m.duration,
+        sceneLength(m),
       );
       if (mov) mov.add(g);
       else if (gif) {

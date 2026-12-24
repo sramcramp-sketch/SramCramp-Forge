@@ -1,0 +1,357 @@
+/* Appearance affects the workspace only, never the grade of an exported frame. */
+.looks,
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.looks .look {
+  height: 94px;
+  justify-content: space-between;
+  align-items: end;
+  border: 2px solid #ffffff14;
+  border-radius: 14px;
+  padding: 15px;
+  position: relative;
+  text-shadow: 0 2px 6px #000;
+  letter-spacing: 1px;
+  color: white;
+}
+.looks .classic {
+  background:
+    linear-gradient(90deg, #181820 12%, #18090823),
+    url(art.png) 80% 34% / cover;
+}
+.looks .nocturne {
+  background:
+    linear-gradient(90deg, #1d1029, transparent),
+    url(nocturne.webp) 60% 32% / cover;
+}
+.looks .look[aria-pressed="true"] {
+  border-color: var(--red);
+}
+.looks .look[aria-pressed="false"] svg {
+  visibility: hidden;
+}
+.look svg {
+  background: var(--red);
+  padding: 4px;
+  width: 25px;
+  height: 25px;
+  border-radius: 100%;
+}
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.modes button {
+  flex: 1;
+  padding: 8px;
+  gap: 5px;
+}
+.modes .ic {
+  width: 15px;
+}
+.sessionBase .mission {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.28;
+}
+.sessionBase .timer {
+  font: 700 clamp(46px, 6.2vw, 92px)/1.13 Os;
+  letter-spacing: -0.03em;
+}
+.sessionBase .catchUp {
+  gap: 10px;
+}
+.sessionBase .catchUp button {
+  flex-shrink: 0;
+}
+.sessionClock .label {
+  letter-spacing: 1.5px;
+}
+.sessionClock [data-a="start"] {
+  width: min(320px, 100%);
+  align-self: center;
+}
+body.nocturne {
+  --bg: #100d17;
+  --card: #1b1724;
+  --surface: #1c1826;
+  --stroke: #372e43;
+  --edge: 1px solid #d5b9ff19;
+  --muted: #b7abc6;
+  --red: #ff69b8;
+  --rose: #ff65b6;
+  --blue: #beabff;
+  background:
+    radial-gradient(ellipse at 87% -24vh, #51214777, transparent 65%), var(--bg);
+  color: #fff9ff;
+  accent-color: var(--red);
+  scrollbar-color: #54415e transparent;
+}
+.nocturne ::selection {
+  background: #7c2d62;
+  color: white;
+}
+.nocturne #side {
+  background: linear-gradient(175deg, #25142a, #16121e 36%, #15111d);
+  border-color: #ffffff12;
+  scrollbar-width: thin;
+}
+.nocturne header {
+  background: #120d1ada;
+  border-color: #35203e;
+  backdrop-filter: blur(19px);
+}
+.nocturne #side .brand img {
+  width: 38px;
+  filter: drop-shadow(0 3px 12px #f4359f39);
+}
+.nocturne #side .brand b {
+  font: 700 28px/1 Os;
+  transform: skewX(-9deg);
+  letter-spacing: 0.7px;
+}
+.nocturne #side .brand small {
+  color: #ff95d2;
+  background: transparent;
+}
+.nocturne #side .profile .avatar {
+  background: #1b1024 url(logo.svg) center/cover;
+  border-radius: 10px;
+  border: none;
+}
+.nocturne #side nav button {
+  color: #cec2da;
+}
+.nocturne #side nav summary {
+  color: #eadcf4;
+}
+.nocturne #side nav button.on,
+.nocturne #side nav button:hover,
+.nocturne
+  :is(
+    button.on,
+    .moTabs button.on,
+    .tools button.on,
+    .chips button.on,
+    .modes button.on
+  ) {
+  color: #ff95d1;
+  background: linear-gradient(105deg, #ec309f27, #da43ba12);
+  border-color: #ff5bb05e;
+}
+.nocturne #side nav button.on:before {
+  background: #ff61b8;
+  box-shadow: 0 0 11px #ff61b8;
+}
+.nocturne #side .navtitle {
+  color: #a696ba;
+}
+.nocturne :is(.accent, .dKicker, .dKicker span, .dayLabel.today) {
+  color: #ff9bd0;
+}
+.nocturne :is(.dKicker i, .dMeta i) {
+  background: var(--red);
+}
+.nocturne
+  :is(
+    .box,
+    .dCollection,
+    .todayDesk,
+    .campaign,
+    .dLevel,
+    .planMain,
+    .dayPanel,
+    .edBoard,
+    .edSide,
+    .edScreen,
+    .vBrowse,
+    .vShow,
+    .vInfo,
+    .moSpace,
+    .moRight,
+    .moShelf,
+    .scene,
+    dialog
+  ) {
+  background: linear-gradient(125deg, #211b2c, #1a1622 78%);
+  border-color: #f6cbff16;
+  box-shadow: 0 8px 26px #09051121;
+}
+.nocturne
+  :is(
+    .cxNode,
+    .cxTiming,
+    .rhPanel,
+    .vTile,
+    .dActions button,
+    .cutPick,
+    .dWeek button:not(.on),
+    .yearMonth,
+    .dayFacts > div,
+    .moTabs,
+    .dayCell:not(.rest, .done, .missed, .holiday, .safe, .hot, .today),
+    .pill,
+    .entry .ico
+  ) {
+  background-color: #2b2235;
+  border-color: #d6b7ef1a;
+}
+.nocturne :is(.cxNode, .cxTiming, .rhPanel, .moTabs) {
+  background: #2b2235;
+}
+.nocturne .dayCell[aria-pressed="true"] {
+  outline: 2px solid #ff6abe;
+  outline-offset: -2px;
+}
+.nocturne
+  :is(
+    input:not(
+      [type="color"],
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"]
+    ),
+    select,
+    textarea
+  ) {
+  background-color: #130f1b;
+  border-color: #44354e;
+  color: #f6efff;
+}
+.nocturne :is(input, textarea, select):focus {
+  border-color: var(--red);
+}
+.nocturne :is(button, input, summary, select, textarea):focus-visible {
+  outline: 2px solid #ff8ac5;
+  outline-offset: 2px;
+}
+.nocturne :is(button.primary, .focusBtn, .btn.primary) {
+  background: linear-gradient(115deg, #ff80c7, #ff54aa);
+  border-color: #ffaad22a;
+  color: #230f23;
+  box-shadow: 0 5px 16px #fc298724;
+  font-weight: 700;
+}
+.nocturne :is(button.primary, .focusBtn):hover {
+  filter: brightness(1.09);
+  box-shadow: 0 6px 21px #ff339335;
+}
+.nocturne :is(.cxRail:before, .rhMeter i) {
+  background: linear-gradient(95deg, #9d74ff, #ff62b0);
+}
+.nocturne .cxRail button {
+  border-color: var(--red);
+}
+.nocturne .sessionBase {
+  background:
+    linear-gradient(115deg, #1e1429fc 34%, #20142bee 68%, #21132ac9),
+    url(nocturne.webp) 65% top/cover;
+}
+.nocturne .sessionClock .timer {
+  color: #fff7ff;
+  text-shadow: 0 3px 26px #ff349d2a;
+}
+.nocturne .coverDesk:not(.withActor) .dSky {
+  background: url(nocturne.webp) 61% 30% / cover;
+}
+.nocturne .coverDesk:not(.withActor) :is(.sunDisc, .dSurface, .dCharacter),
+.nocturne .coverDesk:not(.withActor):after {
+  display: none;
+}
+.nocturne .coverDesk:not(.withActor):before {
+  background:
+    linear-gradient(90deg, #12091bba, #140b1d68 43%, transparent 73%),
+    linear-gradient(0deg, #180b1e9e, transparent 52%);
+}
+.nocturne .dCopy h2 {
+  transform: skewX(-6deg);
+  padding-inline: 6px;
+  color: #fff4fb;
+  letter-spacing: -0.02em;
+}
+.nocturne .dCopy {
+  width: 64%;
+}
+.nocturne .dMenu button {
+  background: #150c21a8;
+  color: white;
+}
+.nocturne dialog::backdrop {
+  background: #090510b8;
+  backdrop-filter: blur(5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nocturne:not(.still) .coverDesk:not(.withActor) .dSky {
+    animation: plumLight 18s ease-in-out infinite alternate;
+  }
+  .nocturne:not(.still) #side .brand:hover img {
+    transform: rotate(-6deg) scale(1.05);
+    transition: transform 0.28s;
+  }
+  .nocturne:not(.still) .cutPick:hover {
+    transform: translateY(-3px);
+  }
+}
+@keyframes plumLight {
+  to {
+    transform: scale(1.048);
+    filter: brightness(1.12);
+  }
+}
+@media (max-width: 750px) {
+  .looks {
+    grid-template-columns: 1fr;
+  }
+  .nocturne .dCopy {
+    width: 85%;
+  }
+  .nocturne .coverDesk:not(.withActor) .dSky {
+    background-position: 66% top;
+  }
+  .nocturne .dMeta,
+  .nocturne .dStart {
+    flex-wrap: wrap;
+  }
+  .nocturne .dKicker {
+    margin-top: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.nocturne *,
+  body.nocturne *:before,
+  body.nocturne *:after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+#side .brand {
+  gap: 7px;
+  white-space: nowrap;
+  padding-inline: 5px;
+}
+#side .brand img {
+  height: auto;
+}
+#side .brand b,
+.nocturne #side .brand b {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+#side .brand small {
+  padding: 2px 4px;
+  line-height: 1.25;
+}
+.nocturne input[type="range"] {
+  accent-color: #ff66b6;
+}
+.nocturne .dayCell.today .dayTop strong,
+.nocturne .dWeek button.today {
+  background: #a02168;
+  color: #fff;
+}

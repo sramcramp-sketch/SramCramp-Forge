@@ -87,6 +87,9 @@ function agendaRibbon() {
  <select aria-label="Подсветить дни" id="agFilter">${[
    ["all", "Все дни"],
    ["miss", "Пропуски"],
+   ["safe", "Защита"],
+   ["holiday", "Каникулы"],
+   ["rest", "Выходные"],
    ["jobs", "Открытые задачи"],
    ["games", "Игры Steam"],
    ["wins", "Достижения"],
@@ -103,7 +106,10 @@ function agendaRibbon() {
 function agendaClass(a) {
   return {
     all: true,
-    miss: a.status === "missed",
+    miss: a.miss,
+    safe: a.status === "safe",
+    holiday: a.status === "holiday",
+    rest: a.status === "rest",
     jobs: a.jobs.some((t) => !t.done),
     games: !!a.game,
     wins: a.wins.length || a.awards,

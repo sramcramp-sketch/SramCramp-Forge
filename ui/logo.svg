@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#ff354c" d="M3 2l16 14h26L61 2v37L45 56H19L3 39Z"/><path fill="#180b12" d="M12 25h40v12L40 48H24L12 37Z"/><path fill="#ff354c" d="M17 29l11 3v8l-11-5zm30 0-11 3v8l11-5z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="plum" x2=".95" y2="1"><stop stop-color="#411345"/><stop offset="1" stop-color="#11091e"/></linearGradient>
+ <linearGradient id="plume" x2=".3" y2=".88"><stop stop-color="#fff5ff"/><stop offset=".45" stop-color="#ff97db"/><stop offset="1" stop-color="#ff1987"/></linearGradient>
+</defs>
+<rect x="2" y="2" width="124" height="124" rx="29" fill="url(#plum)" stroke="#70315f" stroke-width="2"/>
+<path fill="#fff5ff" d="M37 9Q38 21 49 23Q38 24 37 36Q35 25 24 23Q35 21 37 9"/>
+<path fill="url(#plume)" fill-rule="evenodd" d="M10 60Q16 47 36 46Q46 35 67 43L109 23L95 50L118 44L97 68L110 66L73 91L62 110L62 89L28 114Q50 84 47 73Q45 57 29 58ZM21 54L39 54L32 51ZM42 46L55 52L50 46ZM52 78L88 52L75 68L94 62L55 89L67 74Z"/>
+</svg>

@@ -13,6 +13,8 @@ import (
 type appInfo struct{ Name, Icon, Steam string }
 type badge struct {
 	Game, Code, Name, Day string
+	Description, Icon     string
+	Percent               *float64
 	At                    int64
 }
 type activeWindow struct{ First, Last int64 }
@@ -38,7 +40,9 @@ type activityLog struct {
 	current                                     string
 	libraries                                   map[string]game
 	localID, apiKey, status                     string
-	syncing                                     bool
+	syncing, loadingDetails                     bool
+	detailsStatus                               string
+	lastDetails                                 map[string]time.Time
 	stop, done                                  chan struct{}
 }
 
@@ -101,15 +105,19 @@ func (a *activityLog) loop() {
 			a.Lock()
 			running := a.enabled && !a.paused
 			if running {
-				path, age := foreground()
-				a.sample(time.Now(), path, age)
+				path, age, service := foreground(a.prefs.Sites)
+				a.sampleWindow(time.Now(), path, age, service)
 			}
 			if i%10 == 0 {
 				a.save()
 			}
 			checkLocal := running && a.prefs.SteamCache && i%40 == 39
 			syncNow := running && a.apiKey != "" && i%600 == 599
+			details := running && a.prefs.SteamDetails && i%120 == 10
 			a.Unlock()
+			if details {
+				go a.refreshDetails(false)
+			}
 			if running && i%240 == 239 {
 				go a.refresh()
 			}
@@ -135,6 +143,9 @@ func activeMillis(delta int64, previous, age int) int64 {
 	return end
 }
 func (a *activityLog) sample(now time.Time, path string, age int) {
+	a.sampleWindow(now, path, age, "")
+}
+func (a *activityLog) sampleWindow(now time.Time, path string, age int, service string) {
 	before := a.last
 	previous := a.prevAge
 	a.last = now
@@ -157,13 +168,21 @@ func (a *activityLog) sample(now time.Time, path string, age int) {
 		id = "steam:" + game.ID
 		info.Name = game.Name
 		info.Steam = game.ID
+	} else if service == "Minecraft" {
+		id = "app:minecraft-java"
+		info.Name = "Minecraft Java"
+	} else if a.prefs.Sites && service != "" && browserProcess(name) {
+		id = "site:" + service
+		info.Name = service
 	} else if strings.EqualFold(path, os.Args[0]) {
 		info.Name = "SramCramp Forge"
 		id = "app:forge"
 	}
 	if old, seen := a.Apps[id]; !seen || old.Icon == "" && !a.triedIcons[id] {
 		a.triedIcons[id] = true
-		info.Icon = appIcon(path)
+		if !strings.HasPrefix(id, "site:") {
+			info.Icon = appIcon(path)
+		}
 		a.Apps[id] = info
 	}
 	a.current = id
@@ -200,13 +219,15 @@ func (a *activityLog) sample(now time.Time, path string, age int) {
 	a.dirty = true
 }
 func (a *activityLog) routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /badge-icon/{app}/{file}", a.badgeIcon)
+	mux.HandleFunc("POST /steam-details", func(w http.ResponseWriter, r *http.Request) { go a.refreshDetails(true) })
 	mux.HandleFunc("POST /preferences", a.preferencesRoute)
 	mux.HandleFunc("POST /steam-cache", func(w http.ResponseWriter, r *http.Request) { a.refresh(); a.readSteamCache() })
 	mux.HandleFunc("GET /activity", func(w http.ResponseWriter, r *http.Request) {
 		a.Lock()
 		defer a.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"desktop": desktop, "prefs": a.prefs, "prefError": a.prefError, "cache": a.cache.message, "scanning": a.cache.busy.Load(), "history": a.history, "enabled": a.enabled, "paused": a.paused, "current": a.current, "blocked": a.blocked, "error": a.writeError, "games": len(a.libraries), "localID": a.localID, "connected": a.apiKey != "", "status": a.status, "syncing": a.syncing})
+		json.NewEncoder(w).Encode(map[string]any{"desktop": desktop, "prefs": a.prefs, "prefError": a.prefError, "cache": a.cache.message, "scanning": a.cache.busy.Load(), "history": a.history, "enabled": a.enabled, "paused": a.paused, "current": a.current, "blocked": a.blocked, "error": a.writeError, "games": len(a.libraries), "localID": a.localID, "connected": a.apiKey != "", "status": a.status, "syncing": a.syncing, "loadingDetails": a.loadingDetails, "detailsStatus": a.detailsStatus})
 	})
 	mux.HandleFunc("POST /activity", func(w http.ResponseWriter, r *http.Request) {
 		a.Lock()

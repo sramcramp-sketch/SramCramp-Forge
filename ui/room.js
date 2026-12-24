@@ -11,6 +11,7 @@ let edSelected = -1,
   edLastSource = "",
   edLastHead = 0;
 const edKinds = {
+  grade: ["Цвет", "#ff8a7a"],
   zoom: ["Камера", "#ffa656"],
   motion: ["3D и титры", "#c095ff"],
   gifs: ["GIF", "#5ac3ff"],
@@ -253,7 +254,7 @@ function roomPage(p) {
  <div id="edStatus" role="status">Подготовка дорожек…</div>
  </div><aside class="edSide" id="edInspector">${edInspector()}</aside></section>
  <div class="edBoard"><div class="between"><div class="tools">
- ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D и скин", "box", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
+ ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("ed_goal", "Цели", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
  <div class="tools">${B("ed_scale:-1", "−", "", "mini")}<small id="edScale">${edScale}×</small>${B("ed_scale:1", "+", "", "mini")}</div></div>
  <div id="edRail"><div id="edRows"></div></div>
  <div class="between"><small>Потяни слой по времени или за правый край. Клик по линейке — переход. Пробел — пуск.</small><small id="edBounds"></small></div></div>`;
@@ -268,7 +269,7 @@ function edInspector() {
   if (!f)
     return `<div class="stack"><div class="label">Исходная дорожка</div><h2>Кадр и звук</h2>${r("source", "Громкость видео, %", 0, 100, 1, p.sourceVolume ?? 100)}
  <p>Поставь курсор на нужный момент. Нажми «Зум» и укажи на кадре, что приблизить.</p>
- ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_model", "Вставить 3D-модель", "box")}</div>`;
+ ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Собрать полосу целей", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}</div>`;
   const zoom = f.type === "zoom",
     sound = f.type === "sounds";
   return `<div class="stack"><div class="between"><span class="label" style="color:${edKinds[f.type][1]}">${edKinds[f.type][0]}</span>${Q("ed_deselect", "x", "К исходной дорожке")}</div>
@@ -276,21 +277,23 @@ function edInspector() {
  ${!edMatches(f) ? `<small class="accent">Другой файл · ${esc(f.file)}</small>` : ""}
  <div class="mPair">${q("at", "Старт, с", 0, 86400)}${q("duration", "Длина, с", 0.05, 86400)}</div>
  ${
-   zoom
-     ? `${r("scale", "Приближение, ×", 1, 8, 0.05)}
+   f.type === "grade"
+     ? gradeControls(f, r)
+     : zoom
+       ? `${r("scale", "Приближение, ×", 1, 8, 0.05)}
  <div class="mPair">${q("rise", "Наезд, с", 0, 120, 0.05)}${q("fall", "Возврат, с", 0, 120, 0.05)}</div>
  <label>Движение<select data-edit="curve">${["Плавно", "Равномерно", "Резкий вход"].map((n, i) => `<option value="${i}" ${i === f.curve ? "selected" : ""}>${n}</option>`).join("")}</select></label>
  <div class="mPair">${q("x", "Фокус X, %", 0, 100, 0.1)}${q("y", "Фокус Y, %", 0, 100, 0.1)}</div>
  ${B("ed_pan", f.pan ? "Проезд камеры включён" : "Добавить проезд камеры", "arrow", "mini " + (f.pan ? "on" : ""))}
  ${f.pan ? `<div class="mPair">${q("endX", "Финиш X, %", 0, 100, 0.1)}${q("endY", "Финиш Y, %", 0, 100, 0.1)}</div><small>Shift + клик по кадру задаёт точку финиша.</small>` : ""}
  <small>Кликни в исходный кадр. Остаток времени — удержание. Возврат 0 даёт резкую склейку.</small><div class="tools">${B("ed_zoomPreset:0", "Удар", "", "mini")}${B("ed_zoomPreset:1", "Плавно", "", "mini")}${B("ed_zoomPreset:2", "Деталь", "", "mini")}</div>`
-     : sound
-       ? `
+       : sound
+         ? `
  ${r("volume", "Громкость, %", 0, 100)}<div class="mPair">${q("offset", "Срез начала, с", 0, 3600, 0.05)}${q("fade", "Плавный край, с", 0, 120, 0.05)}</div>
  <div class="tools">${B("ed_loop", f.repeat ? "Зациклено" : "Зациклить", "loop", "mini " + (f.repeat ? "on" : ""))}${!f.mine && samples[f.i]?.[5] != null ? B("ed_beat", "Пик в курсор", "target", "mini") : ""}</div>${!f.mine && samples[f.i]?.[4] ? empty(esc(samples[f.i][4])) : ""}`
-       : f.type === "motion"
-         ? `<label>Быстрый текст<textarea data-quicktext maxlength="500" rows="2">${esc(f.design.title)}</textarea></label>${B("ed_design", "Изменить анимацию", "pen", "mini on")}<small>Потяни надпись или модель по кадру.</small>`
-         : `${r("size", "Ширина, %", 2, 100)}${r("x", "Позиция X, %", 0, 100, 1, f.x ?? 50)}${r("y", "Позиция Y, %", 0, 100)}<small>Положение меняется мышью на кадре.</small>`
+         : f.type === "motion"
+           ? `<label>Быстрый текст<textarea data-quicktext maxlength="500" rows="2">${esc(f.design.title)}</textarea></label>${B("ed_design", "Изменить анимацию", "pen", "mini on")}<small>Потяни надпись или модель по кадру.</small>`
+           : `${r("size", "Ширина, %", 2, 100)}${r("x", "Позиция X, %", 0, 100, 1, f.x ?? 50)}${r("y", "Позиция Y, %", 0, 100)}<small>Положение меняется мышью на кадре.</small>`
  }
  <div class="tools">${B("ed_here", "В курсор", "clock", "mini")}${B("ed_preview", "Смотреть", "play", "mini")}</div>
  <div class="tools">${Q("ed_copy", "copy", "Дублировать слой")}${B("ed_mute", f.muted ? "Вернуть" : "Скрыть", "eye", "mini ghost")}${Q("ed_del", "trash", "Удалить слой")}</div></div>`;
@@ -304,7 +307,7 @@ function edDrawRows() {
       const left = clamp((100 * f.at) / duration, 0, 99.8),
         width = clamp((100 * f.duration) / duration, 0.2, 100 - left),
         [title, color] = edKinds[f.type];
-      return `<div class="edRow"><button class="edSegment ${edSelected === i ? "picked" : ""} ${f.muted || !edMatches(f) ? "edMuted" : ""}" data-layer="${i}" style="left:${left}%;width:${width}%;--ink:${color}" title="${esc(fxName(f))} · ${edStamp(f.at)}"><span>${title} · ${esc(fxName(f))}</span><i></i></button></div>`;
+      return `<div class="edRow"><button class="edSegment ${edSelected === i ? "picked" : ""} ${f.muted || !edMatches(f) ? "edMuted" : ""}" data-layer="${i}" style="left:${left}%;width:${width}%;--ink:${color}" title="${esc(fxName(f))} · ${edStamp(f.at)}"><span>${title} · ${esc(fxName(f))}</span>${(f.design?.track?.nodes || []).map((c) => `<em class="cueTick" style="left:${(100 * cueStart(f.design, c)) / f.duration}%" title="${esc(c.text)}"></em>`).join("")}<i></i></button></div>`;
     })
     .join("");
   $("#edRows").style.width = 100 * edScale + "%";
@@ -323,9 +326,11 @@ function edSetField(el) {
   const f = edLayer(),
     key = el.dataset.edit,
     val =
-      el.tagName === "SELECT"
-        ? +el.value
-        : clamp(num(el.value), +el.min, +el.max);
+      key === "tint"
+        ? el.value
+        : el.tagName === "SELECT"
+          ? +el.value
+          : clamp(num(el.value), +el.min, +el.max);
   if (key === "source") {
     current().sourceVolume = val;
     if (ed.mainGain) ed.mainGain.gain.value = val / 100;
@@ -333,8 +338,8 @@ function edSetField(el) {
     f[key] = val;
     if (key === "duration") {
       f.trimmed = true;
-      if (f.type === "motion")
-        f.design.duration = Math.min(30, Math.max(0.5, val));
+      if (f.type === "motion" && !f.design.hold && !f.design.track)
+        f.design.duration = clamp(val, 0.2, 90);
     }
   } else if (el.hasAttribute("data-quicktext") && f) {
     f.design.title = el.value;
@@ -359,6 +364,10 @@ function edWire() {
   };
   panel.onchange = (e) => {
     edSetField(e.target);
+    if (e.target.dataset.edit === "mode") {
+      edUpdatePanel();
+      return;
+    }
     if (e.target.type === "number")
       e.target.value = edLayer()[e.target.dataset.edit];
   };
@@ -415,7 +424,7 @@ function edWire() {
   const canvas = ed.c;
   canvas.onpointerdown = (e) => {
     const f = edLayer();
-    if (!f || f.type === "sounds" || cutting) return;
+    if (!f || f.type === "grade" || f.type === "sounds" || cutting) return;
     edPause();
     edCheckpoint();
     let b = canvas.getBoundingClientRect(),
@@ -428,14 +437,21 @@ function edWire() {
     const [a, d] = point(e),
       txt =
         f.design &&
-        ((!f.design.obj && !f.design.photo) ||
+        ((!f.design.obj &&
+          !f.design.photo &&
+          !f.design.gif &&
+          !f.design.track) ||
           (f.design.title &&
             Math.abs(d - f.design.ty) < Math.max(9, f.design.fontSize * 0.85)));
     const keys = txt
       ? ["tx", "ty"]
-      : f.design?.photo && !f.design.obj
+      : (f.design?.photo || f.design?.gif) && !f.design.obj
         ? ["px", "py"]
         : ["ox", "oy"];
+    const movingTrack =
+      f.design?.track &&
+      !txt &&
+      Math.abs(d - f.design.track.y) < f.design.track.size;
     const sceneTime = Math.min(f.duration, Math.max(0, playHead - f.at));
     const motionStart = f.design?.keys?.length
       ? tween(f.design, sceneTime)
@@ -445,6 +461,8 @@ function edWire() {
       x = f.design[keys[0]];
       y = f.design[keys[1]];
     }
+    const origX = f.design?.track?.x,
+      origY = f.design?.track?.y;
     canvas.setPointerCapture(e.pointerId);
     let move = (v) => {
       const [mx, my] = point(v);
@@ -457,6 +475,10 @@ function edWire() {
           f.x = edRound(mx);
           f.y = edRound(my);
         }
+      } else if (movingTrack) {
+        const b = f.design.track;
+        b.x = clamp(origX + mx - a, 0, 100);
+        b.y = clamp(origY + my - d, 0, 100);
       } else if (f.design) {
         f.design[keys[0]] = Math.round(clamp(x + mx - a, 0, 100));
         f.design[keys[1]] = Math.round(clamp(y + my - d, 0, 100));
@@ -633,6 +655,8 @@ async function roomAction(k, x) {
     case "ed_deselect":
       edSelected = -1;
       return edUpdatePanel();
+    case "ed_goal":
+      return openDesign(goalDesign(), 4);
     case "ed_model":
       return edNewDesign(false);
     case "ed_caption":
@@ -644,11 +668,39 @@ async function roomAction(k, x) {
       return nav("sounds");
     case "ed_design":
       moEditing = f;
-      mo = { ...f.design, duration: clamp(f.duration, 0.5, 30) };
+      mo = structuredClone(f.design);
+      if (!mo.hold && !mo.track) mo.duration = clamp(f.duration, 0.2, 90);
       moProject = p.id;
-      moPane = 0;
+      moPane = mo.track ? 4 : 0;
       moTime = mo.duration * 0.45;
       return nav("motion");
+    case "ed_color":
+      return gradePicker();
+    case "ed_grade": {
+      const mode = +x;
+      closePop();
+      edCheckpoint();
+      const at = Math.min(playHead, Math.max(0, ed.duration - 0.05));
+      const duration = edRound(Math.min(mode ? 0.48 : 2, ed.duration - at));
+      edSelected =
+        arr.push({
+          type: "grade",
+          mode,
+          amount: mode ? 42 : 100,
+          soft: 0,
+          tint: gradeColors[3],
+          i: 0,
+          file: mediaName,
+          at,
+          duration,
+          volume: 0,
+          y: 50,
+          size: 100,
+        }) - 1;
+      playHead = at + duration * (mode ? 0.08 : 0.5);
+      projectAction();
+      return edRebuild();
+    }
     case "ed_zoom":
       edCheckpoint();
       edSelected =

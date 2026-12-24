@@ -27,7 +27,10 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   raise AssertionError(expr)
  def button(a):return page.locator('button[data-a="'+a+'"]').first
  def click(a):button(a).click()
- def go(s):page.locator('nav [data-a="nav:'+s+'"]').click()
+ def go(s):
+  btn=page.locator('nav [data-a="nav:'+s+'"]')
+  if not btn.is_visible():btn.locator("..").locator("summary").click()
+  btn.click()
  def snap(s):
   page.wait_for_timeout(350)
   page.screenshot(path=s+'.png')

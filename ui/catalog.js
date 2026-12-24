@@ -680,6 +680,7 @@ function fxStop() {
   for (const b of $$(".fxArt.playing")) b.classList.remove("playing");
 }
 function fxName(f) {
+  if (f.type === "grade") return gradeNames[f.mode];
   if (f.type === "zoom") return "Зум ×" + f.scale;
   if (f.type === "motion")
     return (
@@ -1040,11 +1041,13 @@ async function prepareFX(ctx, a, b) {
         if (r.ok) source.file = file = await r.blob();
       }
       if (f.mine && !file) throw Error("Добавь свой файл заново");
-      if (f.type === "zoom") {
+      if (f.type === "zoom" || f.type === "grade") {
         list.push(f);
         continue;
       } else if (f.type === "motion") {
         await ensureScene(f.design);
+        if (effectEvents(f.design).length)
+          f.hits = await eventAudio(ctx, f.design, decoded);
       } else if (f.type === "gifs") {
         if (f.at + f.duration <= a) continue;
         if (file) f.loop = await decodeLoop(file);
@@ -1097,6 +1100,7 @@ function paintFX(c, list, t) {
     }
     g.restore();
   }
+  renderGrades(g, list, t);
 }
 let stopDemo = false;
 async function fxDemo() {

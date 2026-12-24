@@ -453,7 +453,7 @@ const atKey = (t = moTime) =>
   (mo.keys || []).findIndex((k) => Math.abs(k.t - t) < 0.009);
 function keyBar() {
   const keys = mo.keys || [];
-  return `<div class="keyBar"><div class="row">${B("key_add", "Ключ", "plus", "mini", "Запомнить положение, размер, наклон, текст и прозрачность")}${Q("key_prev", "prev", "Предыдущий ключ")}<div id="keyRail">${keys.map((v, j) => `<button type="button" class="kf" data-a="key_go:${j}" style="left:${clamp((100 * v.t) / mo.duration, 0, 100)}%" title="${v.t.toFixed(2)} с"></button>`).join("")}<i></i></div>${Q("key_next", "next", "Следующий ключ")}${Q("key_remove", "trash", "Удалить текущий ключ")}</div></div>`;
+  return `<div class="keyBar"><div class="row">${B("key_add", "Ключ", "plus", "mini", "Запомнить положение, размер, наклон, текст и прозрачность")}${Q("key_prev", "prev", "Предыдущий ключ")}<div id="keyRail">${keys.map((v, j) => `<button type="button" class="kf" data-a="key_go:${j}" style="left:${clamp((100 * v.t) / sceneLength(mo), 0, 100)}%" title="${v.t.toFixed(2)} с"></button>`).join("")}<i></i></div>${Q("key_next", "next", "Следующий ключ")}${Q("key_remove", "trash", "Удалить текущий ключ")}</div></div>`;
 }
 function syncInputs() {
   for (const el of $$("[data-mo]")) {
@@ -467,8 +467,9 @@ function syncInputs() {
 }
 function pausePose(t) {
   moPlaying = false;
-  moTime = clamp(t, 0, mo.duration);
-  Object.assign(mo, keyValues(tween(mo, moTime)));
+  stopAudition();
+  moTime = clamp(t, 0, sceneLength(mo));
+  Object.assign(mo, keyValues(tween(mo, sceneTimeAt(mo, moTime))));
   html('[data-a="mo_play"]', I("play"));
   syncInputs();
 }
@@ -483,7 +484,8 @@ function rememberPose(add = false) {
     if (add) toast("В слое уже 80 ключей");
     return;
   }
-  const t = index >= 0 ? list[index].t : +moTime.toFixed(3);
+  const t = index >= 0 ? list[index].t : +sceneTimeAt(mo, moTime).toFixed(3);
+  if (index < 0) index = atKey(t);
   mo.keys = [
     ...list.filter((_, i) => i !== index),
     { t, ...keyValues(mo) },

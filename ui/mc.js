@@ -198,6 +198,12 @@ async function newPreview(key, size = 160, time = 0.22) {
   return uri;
 }
 function mcSource(key) {
+  if (Object.hasOwn(emblems, key))
+    return {
+      author: "SramCramp Forge",
+      title: emblems[key][0],
+      license: "Модель Forge",
+    };
   const a = mcInfo(key);
   if (a) {
     if (a.personal)

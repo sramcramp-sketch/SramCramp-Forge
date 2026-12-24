@@ -8,7 +8,9 @@ function pcPrefsView() {
         t ? "check" : "pause",
         "mini " + (t ? "on" : ""),
       );
-  return `<section class="box stack tight"><div class="between"><b>Запуск и учёт</b><div class="wrap">${pc.desktop ? sw("pcStartup", "При входе в Windows", prefs.Startup) : ""}${sw("pcLocal", "Достижения из Steam", prefs.SteamCache)}</div></div>
+  return `<section class="box stack tight"><div class="between"><b>Запуск и учёт</b><div class="wrap">${pc.desktop ? sw("pcStartup", "При входе в Windows", prefs.Startup) : ""}${sw("pcSites", "Сайты", prefs.Sites)}${sw("pcLocal", "Достижения из Steam", prefs.SteamCache)}${sw("pcDetails", "Редкость и значки", prefs.SteamDetails)}</div></div>
+ <small>Сайты определяются приблизительно по названию активного окна. Сохраняются только известный сервис и время. Например, YouTube Studio — работа, YouTube — потребление. Остальные вкладки остаются у браузера.</small>
+ <small>Редкость и значки · Forge запрашивает у Steam доли игроков по AppID и картинки наград. Для дополнительных описаний подключи Steam Web API.</small>
  <small>${esc(pc.prefError || pc.cache || "Данные хранятся на этом ПК. Для локального чтения ключ не нужен.")}</small><div class="between"><small>${pc.desktop ? "При автозапуске Forge сворачивается. " : ""}Сохраняются название программы и время. Введённый текст и нажатия не записываются.</small>${prefs.SteamCache ? B("pcCache", pc.scanning ? "Обновление…" : "Считать сейчас", "down", "mini") : ""}</div></section>`;
 }
 samples.push(
@@ -251,7 +253,7 @@ async function fxPack(audio) {
 function soundFX(ctx, list, a, dest) {
   const nodes = [],
     start = ctx.currentTime;
-  for (const f of list) {
+  for (const f of expandAudio(list)) {
     if (!f.buffer || f.muted) continue;
     const len = Math.min(
         f.duration || f.buffer.duration,

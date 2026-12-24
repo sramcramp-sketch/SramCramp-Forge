@@ -75,6 +75,7 @@ function appDetails(key, range) {
     esc(a.Name),
     `<div class="between"><div class="row">${appSymbol(key)}<b>${a.Steam ? "Steam" : "Программа"}</b></div>${pill(clock((a.ms || 0) / 1000, true))}</div>
  <small>Активных дней · ${logs.length}　 Среднее · ${dur((a.ms || 0) / 1000 / Math.max(1, logs.length))}</small>
+ ${groupPicker(a)}
  ${from !== to ? pcOverTime(from, to, key) : ""}
  <div class="appLogList">${logs.map(([d, v]) => `<button class="appLine" data-a="planOpen:${d}"><div class="between"><b>${dateLabel(d)} ${d.slice(0, 4)}</b>${pcSpanLabel(d, key)}<b>${dur(v[key] / 1000)}</b></div>${bar((v[key] * 100) / best, a.Steam ? C[3] : C[4])}</button>`).join("")}</div>
  ${badges.length ? `<h3>Достижения · ${badges.length}</h3><div class="appLogList">${pcBadges(badges)}</div>` : ""}`,

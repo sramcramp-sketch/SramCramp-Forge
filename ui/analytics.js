@@ -4,7 +4,10 @@ const usedToday = (x) =>
   (x.work >= 60 || x.edits > 0 || x.voice > 0 || x.marks > 0 || x.practice > 0);
 const wday = (d) => new Date(d + "T12:00:00").getDay();
 function onPlan(d) {
-  let q = db.daily[d]?.schedule;
+  if (inHoliday(d)) return false;
+  return scheduledDay(d);
+}
+function scheduledDay(d, q = db.daily[d]?.schedule) {
   if (q === "rest" || q === "work") return q === "work";
   let days =
     db.schedules
@@ -33,15 +36,19 @@ function dailyView(d) {
   let title =
     d < db.start
       ? "До начала учёта"
-      : workedOn(d)
-        ? "Рабочий день"
-        : onPlan(d)
-          ? d < day()
-            ? "Пропущен"
-            : d === day()
-              ? "Сегодня"
-              : "Запланировано"
-          : "Выходной";
+      : db.daily[d]?.miss
+        ? breakLabels[db.daily[d].miss.kind]
+        : inHoliday(d)
+          ? "Каникулы"
+          : workedOn(d)
+            ? "Рабочий день"
+            : onPlan(d)
+              ? d < day()
+                ? "Пропущен"
+                : d === day()
+                  ? "Сегодня"
+                  : "Запланировано"
+              : "Выходной";
   modal(
     dateLabel(d) + " " + d.slice(0, 4) + " · " + title,
     '<div class="duo">' +

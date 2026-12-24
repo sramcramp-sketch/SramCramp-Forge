@@ -333,7 +333,7 @@ function defaults() {
     start: day(),
     wpm: 135,
     minutes: 90,
-    days: [1, 2, 3, 4, 5, 6],
+    days: [1, 2, 3, 4, 5],
     sessions: [],
     daily: {},
     role: "Автор",
@@ -456,29 +456,7 @@ function dates(n, to = day()) {
   return Array.from({ length: n }, (_, i) => plus(to, i + 1 - n));
 }
 function cadence() {
-  let best = 0,
-    chain = 0,
-    miss = 0,
-    worked = 0,
-    rest = 0;
-  for (
-    let d = db.start;
-    d <= day() && span(db.start, d) < 36525;
-    d = plus(d, 1)
-  ) {
-    let x = db.daily[d],
-      yes = workedOn(d);
-    if (yes) {
-      worked++;
-      best = Math.max(best, ++chain);
-    } else if (d !== day()) {
-      if (onPlan(d)) {
-        chain = 0;
-        miss++;
-      } else rest++;
-    }
-  }
-  return { best, chain, miss, worked, rest };
+  return rhythm();
 }
 const allParts = () => db.sessions.flatMap((x) => x.parts),
   pt = (p) => allParts().filter((x) => x.id === p.id),
@@ -495,7 +473,7 @@ const tabs = {
   lines: ["Реплики", "quote"],
   session: ["Сессия", "timer"],
   voice: ["Озвучка", "mic"],
-  cut: ["Монтаж", "clip"],
+  cut: ["Разметка", "clip"],
   room: ["Таймлайн", "play"],
   vault: ["Minecraft", "box"],
   motion: ["3D и титры", "spark"],

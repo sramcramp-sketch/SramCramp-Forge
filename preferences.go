@@ -5,9 +5,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 )
 
-const releaseVersion = "1.3.0"
+const releaseVersion = "1.4.0"
 
 // The upgrade snapshot is immutable. A project and its imported files keep their locations.
 func upgradeSnapshot(dir string) error {
@@ -39,9 +40,11 @@ func upgradeSnapshot(dir string) error {
 }
 
 type preferences struct {
-	Startup    bool
-	Tracking   bool
-	SteamCache bool
+	Startup      bool
+	Tracking     bool
+	SteamCache   bool
+	Sites        bool
+	SteamDetails bool
 }
 
 func (a *activityLog) readPrefs() {
@@ -92,6 +95,15 @@ func (a *activityLog) preferencesRoute(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.prefs.Startup = enabled
+	case "sites":
+		a.prefs.Sites = enabled
+		a.last = time.Time{}
+		a.current = ""
+	case "details":
+		a.prefs.SteamDetails = enabled
+		if enabled {
+			go a.refreshDetails(true)
+		}
 	case "steam":
 		a.prefs.SteamCache = enabled
 		if enabled {

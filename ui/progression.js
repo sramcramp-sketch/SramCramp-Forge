@@ -114,6 +114,7 @@ function rankTag(i) {
   return `<span class="rankTag" style="--tier:${c}">${I("spark")} ${title} · ${xp} XP</span>`;
 }
 function workedOn(d) {
+  if (db.daily[d]?.miss) return false;
   const a = db.daily[d];
   return !!(
     usedToday(a) ||
@@ -123,14 +124,17 @@ function workedOn(d) {
   );
 }
 function missedOn(d) {
-  return d >= db.start && d < day() && onPlan(d) && !workedOn(d);
+  return (
+    !!db.daily[d]?.miss ||
+    (d >= db.start && d < day() && onPlan(d) && !workedOn(d))
+  );
 }
 function projectSpan(p) {
   let limit = plus(p.start, 13),
     until = p.published || day();
   let errors = [];
   for (let d = p.start; d <= limit && d <= until; d = plus(d, 1))
-    if (missedOn(d)) errors.push(d);
+    if (missedOn(d) && !protectedDay(d)) errors.push(d);
   return {
     limit,
     errors,
