@@ -111,3 +111,51 @@ func TestEmptyAPI(t *testing.T) {
 		t.Fatal("API")
 	}
 }
+func TestSnapshotAcrossUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "studio.json")
+	os.WriteFile(f, []byte("before"), 0600)
+	for i := 0; i < 2; i++ {
+		if e := upgradeSnapshot(dir); e != nil {
+			t.Fatal(e)
+		}
+		os.WriteFile(f, []byte("after"), 0600)
+	}
+	b, e := os.ReadFile(filepath.Join(dir, "backups", "before-"+releaseVersion, "studio.json"))
+	if e != nil || string(b) != "before" {
+		t.Fatal(e, string(b))
+	}
+}
+func TestLocalSteam(t *testing.T) {
+	section := func(k, s string) string { return "\x00" + k + "\x00" + s + "\x08" }
+	txt := func(k, s string) string { return "\x01" + k + "\x00" + s + "\x00" }
+	integer := func(k string, n uint32) string {
+		return "\x02" + k + "\x00" + string([]byte{byte(n), byte(n >> 8), byte(n >> 16), byte(n >> 24)})
+	}
+	user := section("cache", section("2", integer("data", 1<<31)+section("AchievementTimes", integer("31", 1700000000))))
+	bit := txt("name", "win") + section("display", section("name", txt("russian", "Без потерь")))
+	schema := section("42", section("stats", section("2", section("bits", section("31", bit)+section("0", txt("name", "not_yet"))))))
+	dir := t.TempDir()
+	cache := filepath.Join(dir, "appcache", "stats")
+	os.MkdirAll(cache, 0700)
+	os.WriteFile(filepath.Join(cache, "UserGameStats_123_42.bin"), []byte(user), 0600)
+	os.WriteFile(filepath.Join(cache, "UserGameStatsSchema_42.bin"), []byte(schema), 0600)
+	a := openActivity(dir)
+	defer a.close()
+	a.Lock()
+	a.enabled = true
+	a.prefs.SteamCache = true
+	a.libraries = map[string]game{"demo": {"42", "Мой мир"}}
+	a.Unlock()
+	for n := 0; n < 2; n++ {
+		a.scanStats(dir, "76561197960265851")
+	}
+	a.Lock()
+	defer a.Unlock()
+	if len(a.Badges) != 1 || a.Badges["steam:42:win"].Name != "Без потерь" || a.Badges["steam:42:win"].At != 1700000000 || a.Apps["steam:42"].Name != "Мой мир" {
+		t.Fatal(a.Badges)
+	}
+	if _, ok := (&kvReader{b: []byte(user[:len(user)-1])}).read(0); ok {
+		t.Fatal("truncated cache")
+	}
+}

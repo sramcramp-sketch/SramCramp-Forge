@@ -53,6 +53,7 @@ const samples = [
   ["Смена сцены", "Переходы", 0.65, 840, 150, 0.86],
 ];
 function drawReaction(g, i, time) {
+  if (i >= 24) return graphic(g, i - 24, time);
   const [title, , ci, shape] = reactions[i],
     col = C[ci],
     dark = "#100f19",
@@ -323,6 +324,15 @@ function fxStop() {
   }
 }
 function fxName(f) {
+  if (f.type === "zoom") return "Зум ×" + f.scale;
+  if (f.type === "motion")
+    return (
+      f.design.title ||
+      flatLabel(f.design.photo) ||
+      (f.design.sky && sceneSkies[f.design.sky]) ||
+      models3D[f.design.obj]?.[0] ||
+      "Анимация"
+    );
   return f.mine
     ? fxImports.find((a) => a.key === f.mine)?.name || "Повтори импорт"
     : (f.type === "sounds" ? samples : reactions)[f.i][0];
@@ -331,16 +341,16 @@ function catalogPage() {
   if (fxTab !== page) {
     fxTab = page;
     fxSearch = "";
-    fxMode = "Все";
+    fxMode = page === "sounds" ? "Подборка" : "Все";
   }
   let bank = fxBank(),
     sound = page === "sounds";
   return (
     projectBar(current()) +
-    `<div class="between"><div><h2>${sound ? "Звуковые эффекты" : "Реакции Forge"}</h2><small>${bank.length} ${sound ? "эффекта · WAV 48 кГц" : "анимации · прозрачный GIF"} · доступны без сети</small></div>
+    `<div class="between"><div><h2>${sound ? "Звуковые эффекты" : "Реакции Forge"}</h2><small>${bank.length} ${sound ? "аудиофайла · WAV" : "анимации · прозрачный GIF"} · доступны без сети</small></div>
  <div class="tools"><input type="search" placeholder="Поиск по названию" id="fxSearch" value="${esc(fxSearch)}">${B("fxImport", "Свой файл", "plus", "mini")}<input hidden type="file" id="fxFile" accept="${sound ? "audio/*" : "image/gif"}"></div></div>
- <div class="wrap">${["Все", "Избранное", "Частые", ...new Set(bank.map((a) => a[1]))].map((t, j) => B("fxMode:" + t, t, j === 1 ? "star" : "", "mini " + (t === fxMode ? "on" : ""))).join("")}</div>
- <div id="fxGrid" class="fxGrid"></div><small>Свои файлы сохраняются в папке Forge на этом ПК. При добавлении вставки укажи секунду от начала исходного видео.</small>`
+ <div class="wrap">${(sound ? ["Подборка", "Избранное", "Музыка", "Частые", "Классика", "Все", ...new Set(soundBank.map((a) => a[1]))] : ["Все", "Избранное", "Частые", ...new Set(bank.map((a) => a[1]))]).map((t, j) => B("fxMode:" + t, t, j === 1 ? "star" : "", "mini " + (t === fxMode ? "on" : ""))).join("")}</div>
+ <div class="between"><small>${sound ? "Моаи и Я гуль — миксы без речи · музыка без вокала" : "Нажми на превью, чтобы проверить готовый GIF"}</small><div class="tools">${sound ? B("fxStop", "Стоп", "stop", "mini") : ""}${B("fxPack", "Сохранить подборку ZIP", "dl", "mini")}${B("nav:room", "Таймлайн", "clip", "mini on")}</div></div><div id="fxGrid" class="fxGrid"></div><small>Свои файлы сохраняются в папке Forge на этом ПК. При добавлении вставки укажи секунду от начала исходного видео.</small>`
   );
 }
 function fxCards() {
@@ -353,6 +363,9 @@ function fxCards() {
     .filter(
       (i) =>
         (fxMode === "Все" ||
+          (fxMode === "Подборка" && i >= 24 && i < 24 + soundBank.length) ||
+          (fxMode === "Классика" && i < 24) ||
+          (fxMode === "Музыка" && i >= 24 + soundBank.length) ||
           (fxMode === "Частые" && uses[fxKey(i)]) ||
           (fxMode === "Избранное" && fav.includes(fxKey(i))) ||
           bank[i][1] === fxMode) &&
@@ -363,7 +376,7 @@ function fxCards() {
     .filter(
       (f) =>
         f.type === page &&
-        fxMode === "Все" &&
+        ["Все", "Подборка"].includes(fxMode) &&
         f.name.toLowerCase().includes(fxSearch.toLowerCase()),
     )
     .map(
@@ -382,7 +395,7 @@ function fxCards() {
  <div class="between"><small>${bank[i][1]} · ${sound ? bank[i][2] : "1,6"} с</small>${B("fxFav:" + i, "", "star", "mini ghost " + (fav.includes(fxKey(i)) ? "gold" : ""), "Избранное")}</div>
  <button class="fxArt" data-a="fxPlay:${i}" aria-label="Предпросмотр ${esc(bank[i][0])}"><canvas data-fx="${i}" width="400" height="${sound ? 120 : 280}"></canvas>${sound ? I("play") : ""}</button>
  <div class="between"><b>${bank[i][0]}</b><small>${uses[fxKey(i)] ? "× " + uses[fxKey(i)] : ""}</small></div>
- <div class="tools">${B("fxAdd:" + i, "В монтаж", "plus", "mini grow")}${Q("fxExport:" + i, "dl", "Скачать " + (sound ? "WAV" : "GIF"))}</div></article>`,
+ ${sound && bank[i][4] ? `<small>${bank[i][4]}</small>` : ""}<div class="tools">${B("fxAdd:" + i, "В монтаж", "plus", "mini grow")}${Q("fxExport:" + i, "dl", "Скачать " + (sound ? "WAV" : "GIF"))}</div></article>`,
         )
         .join("") ||
       empty("Пока ничего. Добавляй в избранное звёздочкой или измени фильтр."),
@@ -391,10 +404,16 @@ function fxCards() {
     let i = +c.dataset.fx,
       g = c.getContext("2d");
     if (sound) {
-      let a = synth(i);
+      let a = i < 24 ? synth(i) : [];
       g.fillStyle = C[i % 6];
       for (let j = 0; j < 90; j++) {
-        let v = 1;
+        let v =
+          i < 24
+            ? 1
+            : Math.min(
+                58,
+                Math.max(1, bank[i][6]?.[j] || 8 + 25 * Math.sin(j / 7) ** 2),
+              );
         for (
           let n = Math.floor((a.length * j) / 90);
           n < (a.length * (j + 1)) / 90;
@@ -467,7 +486,12 @@ function fxBind() {
     fxFrame = requestAnimationFrame(step);
   }
 }
-function sampleBuffer(ctx, i) {
+async function sampleBuffer(ctx, i) {
+  if (i >= 24) {
+    let r = await fetch(samples[i][3]);
+    if (!r.ok) throw Error("Файл звука недоступен");
+    return ctx.decodeAudioData(await r.arrayBuffer());
+  }
   let a = synth(i),
     b = ctx.createBuffer(1, a.length, 48000);
   b.copyToChannel(a, 0);
@@ -479,6 +503,10 @@ async function fxAction(k, x) {
     key = fxKey(i),
     audio = page === "sounds";
   switch (k) {
+    case "fxPack":
+      return fxPack(audio);
+    case "fxStop":
+      return fxStop();
     case "fxMode":
       fxMode = x;
       return render();
@@ -501,17 +529,20 @@ async function fxAction(k, x) {
         return;
       }
       fxStop();
-      fxAudio ??= new AudioContext();
+      fxAudio ??= new AudioContext({ sampleRate: 48000 });
       await fxAudio.resume();
+      let sound = await sampleBuffer(fxAudio, i);
+      if (page !== "sounds") return;
+      fxStop();
       fxPlaying = fxAudio.createBufferSource();
-      fxPlaying.buffer = sampleBuffer(fxAudio, i);
+      fxPlaying.buffer = sound;
       fxPlaying.connect(fxAudio.destination);
       fxPlaying.start();
       break;
     case "fxExport":
       download(
         "Forge-" + fxBank()[i][0] + (audio ? ".wav" : ".gif"),
-        audio ? encodeWav(synth(i)) : await gifFile(i),
+        audio ? await soundFile(i) : await gifFile(i),
       );
       break;
     case "fxMine":
@@ -528,13 +559,24 @@ async function fxAction(k, x) {
         file: videoProject === p.id ? mediaName : "",
       };
       p.fx ??= [];
+      if (audio && !f.mine) {
+        f.duration = samples[i][2];
+        if (i >= 24 + soundBank.length) {
+          f.volume = 17;
+          f.fade = 1.5;
+        }
+      }
+      f.x = 50;
+      edCheckpoint();
       p.fx.push(f);
+      edSelected = p.fx.length - 1;
+      projectAction(p);
       if (!f.mine) {
         db.fxUses ??= {};
         db.fxUses[key] = num(db.fxUses[key]) + 1;
       }
       save(true);
-      nav("cut");
+      nav(mediaURL && videoProject === p.id ? "room" : "cut");
       $("#fxBox")?.scrollIntoView({ block: "center" });
       return;
     }
@@ -566,12 +608,12 @@ function fxMount() {
     );
   html(
     "#fxBox",
-    `<div class="between"><h2>Вставки в клип</h2><div class="tools">${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}</div></div><small>В вертикальном WebM время вставки отсчитывается от начала исходника. Кнопка с часами привяжет её к текущему кадру и файлу.</small>` +
+    `<div class="between"><h2>Вставки в клип</h2><div class="tools">${B("nav:room", "Таймлайн и зум", "clip", "mini on")}${B("nav:motion", "3D", "spark", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}</div></div><small>В вертикальном WebM время вставки отсчитывается от начала исходника. Кнопка с часами привяжет её к текущему кадру и файлу.</small>` +
       (p.fx || [])
         .map((f, i) => {
           const entry = (id, t, max) =>
             `<label>${t}<input type="number" step="0.1" min="0" max="${max}" data-index="${i}" data-opt="${id}" value="${num(f[id])}"></label>`;
-          return `<div class="fxLine"><div class="between"><b>${esc(fxName(f))}</b><div class="tools">${Q("fxHere:" + i, "clock", "Поставить на текущий кадр")}${Q("fxRemove:" + i, "trash", "Убрать")}</div></div><small>${esc(f.file || "Для любого исходника")}</small><div class="fxParams">${entry("at", "Старт, с", 86400)}${f.type === "gifs" ? entry("duration", "Длина, с", 60) + entry("size", "Ширина, %", 100) + entry("y", "Высота Y, %", 100) : entry("volume", "Громкость, %", 100)}</div></div>`;
+          return `<div class="fxLine"><div class="between"><b>${esc(fxName(f))}</b><div class="tools">${Q("fxHere:" + i, "clock", "Поставить на текущий кадр")}${Q("fxRemove:" + i, "trash", "Убрать")}</div></div><small>${esc(f.file || "Для любого исходника")}</small><div class="fxParams">${entry("at", "Старт, с", 86400)}${f.type === "gifs" ? entry("duration", "Длина, с", 60) + entry("size", "Ширина, %", 100) + entry("y", "Высота Y, %", 100) : f.type === "sounds" ? entry("volume", "Громкость, %", 100) : entry("duration", "Длина, с", 120)}</div></div>`;
         })
         .join("") +
       ($("#film")
@@ -617,11 +659,13 @@ async function decodeLoop(file) {
   }
 }
 async function prepareFX(ctx, a, b) {
-  let list = [];
+  let list = [],
+    decoded = new Map();
   try {
     for (let item of current().fx || []) {
       if ((item.file && item.file !== mediaName) || item.at >= b) continue;
-      let f = { ...item },
+      if (item.muted) continue;
+      let f = { ...item, origin: item },
         source = fxImports.find((z) => z.key === f.mine),
         file = source?.file;
       if (source && !file) {
@@ -629,13 +673,27 @@ async function prepareFX(ctx, a, b) {
         if (r.ok) source.file = file = await r.blob();
       }
       if (f.mine && !file) throw Error("Добавь свой файл заново");
-      if (f.type === "gifs") {
+      if (f.type === "zoom") {
+        list.push(f);
+        continue;
+      } else if (f.type === "motion") {
+        await ensureScene(f.design);
+      } else if (f.type === "gifs") {
         if (f.at + f.duration <= a) continue;
         if (file) f.loop = await decodeLoop(file);
-      } else
-        f.buffer = file
-          ? await ctx.decodeAudioData(await file.arrayBuffer())
-          : sampleBuffer(ctx, f.i);
+      } else {
+        const key = f.mine || f.i;
+        if (!decoded.has(key))
+          decoded.set(
+            key,
+            file
+              ? await ctx.decodeAudioData(await file.arrayBuffer())
+              : await sampleBuffer(ctx, f.i),
+          );
+        f.buffer = decoded.get(key);
+        if ((f.mine && !f.trimmed) || (!f.mine && f.i < 24 && !f.trimmed))
+          f.duration = f.buffer.duration;
+      }
       list.push(f);
     }
     return list;
@@ -651,6 +709,10 @@ function paintFX(c, list, t) {
   let g = c.getContext("2d");
   for (let f of list) {
     let at = t - f.at;
+    if (f.type === "motion" && at >= 0 && at < f.duration) {
+      drawMotion(g, c.width, c.height, f.design, at, f.duration);
+      continue;
+    }
     if (f.type !== "gifs" || at < 0 || at >= f.duration) continue;
     let img = f.loop?.frames.find((z) => z.ms > (at * 1000) % f.loop.ms)?.image;
     let w = (c.width * f.size) / 100,
@@ -660,7 +722,7 @@ function paintFX(c, list, t) {
       );
     let y = ((c.height - h) * f.y) / 100;
     g.save();
-    g.translate((c.width - w) / 2, y);
+    g.translate(((c.width - w) * (f.x ?? 50)) / 100, y);
     if (img) g.drawImage(img, 0, 0, w, h);
     else {
       g.scale(w / 400, h / 280);
@@ -668,18 +730,6 @@ function paintFX(c, list, t) {
     }
     g.restore();
   }
-}
-function soundFX(ctx, list, a, dest) {
-  for (let f of list)
-    if (f.buffer && f.buffer.duration + f.at > a) {
-      let src = ctx.createBufferSource(),
-        gain = ctx.createGain();
-      gain.gain.value = f.volume / 100;
-      src.buffer = f.buffer;
-      src.connect(gain);
-      gain.connect(dest);
-      src.start(ctx.currentTime + Math.max(0, f.at - a), Math.max(0, a - f.at));
-    }
 }
 let stopDemo = false;
 async function fxDemo() {

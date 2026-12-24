@@ -109,6 +109,9 @@ const icons = {
   eye: "M2 12q10-16 20 0-10 16-20 0M15 12a3 3 0 11-6 0 3 3 0 016 0",
   target: "M20 12a8 8 0 11-8-8M16 12a4 4 0 11-4-4M12 12l9-9M17 3v4h4",
   wave: "M2 11v2M6 7v10M10 3v18M14 6v12M18 8v8M22 11v2",
+  undo: "M9 5l-6 6 6 6M4 11h10q6 0 6 8",
+  redo: "M15 5l6 6-6 6M20 11H10q-6 0-6 8",
+  loop: "M4 10a8 8 0 11.6 6M4 4v6h6",
   box: "M12 2L2 7v10l10 5 10-5V7zM2 7l10 5 10-5m-10 5v10",
 };
 const I = (k) =>
@@ -464,7 +467,7 @@ function cadence() {
     d = plus(d, 1)
   ) {
     let x = db.daily[d],
-      yes = usedToday(x);
+      yes = workedOn(d);
     if (yes) {
       worked++;
       best = Math.max(best, ++chain);
@@ -486,12 +489,16 @@ const C = ["#ff465b", "#fcae50", "#b390ff", "#5ddac7", "#69b6ff", "#f989cf"];
 const tabs = {
   home: ["Обзор", "home"],
   projects: ["Мои ролики", "folder"],
+  calendar: ["Календарь", "cal"],
   ideas: ["Замысел", "bulb"],
   script: ["Сценарий", "pen"],
   lines: ["Реплики", "quote"],
   session: ["Сессия", "timer"],
   voice: ["Озвучка", "mic"],
   cut: ["Монтаж", "clip"],
+  room: ["Таймлайн", "play"],
+  motion: ["3D и титры", "spark"],
+  pictures: ["Картинки", "image"],
   gifs: ["GIF-реакции", "image"],
   sounds: ["Звуки", "sound"],
   cover: ["Обложка", "image"],

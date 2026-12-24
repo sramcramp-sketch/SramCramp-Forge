@@ -4,6 +4,8 @@ const usedToday = (x) =>
   (x.work >= 60 || x.edits > 0 || x.voice > 0 || x.marks > 0 || x.practice > 0);
 const wday = (d) => new Date(d + "T12:00:00").getDay();
 function onPlan(d) {
+  let q = db.daily[d]?.schedule;
+  if (q === "rest" || q === "work") return q === "work";
   let days =
     db.schedules
       ?.slice()
@@ -31,7 +33,7 @@ function dailyView(d) {
   let title =
     d < db.start
       ? "До начала учёта"
-      : usedToday(a)
+      : workedOn(d)
         ? "Рабочий день"
         : onPlan(d)
           ? d < day()
@@ -59,9 +61,10 @@ function dailyView(d) {
             .join("")
         : "") +
       pcDay(d) +
-      '<label>Заметка дня<textarea id="dayNote" maxlength="900" rows="3" placeholder="Что получилось?">' +
+      '<label>Заметка дня<textarea id="dayNote" maxlength="4000" rows="3" placeholder="Что получилось?">' +
       esc(a.note || "") +
       "</textarea></label>" +
+      B("planJump:" + d, "В календарь", "cal") +
       B("noteDay:" + d, "Сохранить заметку", "check", "primary"),
   );
 }
@@ -251,7 +254,7 @@ function weeklyBlock(ds, data) {
     B("dayCSV", "Все дни CSV", "dl", "mini") +
     "</div>" +
     [
-      ["Дней работы", data.filter(usedToday).length + " / " + ds.length],
+      ["Дней работы", ds.filter(workedOn).length + " / " + ds.length],
       [
         "Изменение времени",
         ds[0] <= db.start

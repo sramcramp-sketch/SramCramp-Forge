@@ -14,3 +14,7 @@ studio.json
 activity.json
 voice/
 imports/
+
+preferences.json
+backups/
+

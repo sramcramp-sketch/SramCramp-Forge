@@ -39,6 +39,7 @@ function achievementValues() {
     d = Object.values(db.daily);
   let l = lineStats();
   return {
+    ...progressValues(ps),
     phrases: l.all,
     learned: l.known,
     use: l.unique,
@@ -71,7 +72,7 @@ function award(silent = false) {
   if (won.length) {
     save();
     if (!silent) {
-      toast("Открыта роль «" + trophies[last(won)][1] + "» · Портфолио");
+      unlockPulse(won);
       if (db.motion) sparks();
     }
   }
@@ -423,28 +424,34 @@ function gallery() {
     esc(db.role) +
     '</h3></div></div><div class="between"><h2>Коллекция</h2>' +
     pill("3D · " + trophies.length + " трофеев") +
-    '</div><div class="gallery">' +
+    "</div>" +
+    missionPanel(current()) +
+    trophyToolbar() +
+    '<div class="gallery">' +
     trophies
-      .map(
-        ([t, r, k, g], i) =>
-          '<button data-a="trophy:' +
-          i +
-          '" class="award ' +
-          (db.unlocked[i] ? "" : "lock") +
-          '"><canvas class="model" data-model="' +
-          i +
-          '"></canvas><h3>' +
-          t +
-          "</h3><small>" +
-          esc(r) +
-          " · " +
-          (db.unlocked[i] ? "открыто" : fmt(av[k]) + " / " + fmt(g)) +
-          "</small>" +
-          bar(
-            db.unlocked[i] ? 100 : (av[k] * 100) / g,
-            db.unlocked[i] ? C[trophies[i][5]] : "#737786",
-          ) +
-          "</button>",
+      .map(([t, r, k, g], i) =>
+        !showTrophy(i)
+          ? ""
+          : '<button data-a="trophy:' +
+            i +
+            '" class="award ' +
+            (db.unlocked[i] ? "" : "lock") +
+            '"><canvas class="model" data-model="' +
+            i +
+            '"></canvas>' +
+            rankTag(i) +
+            "<h3>" +
+            t +
+            "</h3><small>" +
+            esc(r) +
+            " · " +
+            (db.unlocked[i] ? "открыто" : fmt(av[k]) + " / " + fmt(g)) +
+            "</small>" +
+            bar(
+              db.unlocked[i] ? 100 : (av[k] * 100) / g,
+              db.unlocked[i] ? C[trophies[i][5]] : "#737786",
+            ) +
+            "</button>",
       )
       .join("") +
     "</div>" +
@@ -456,7 +463,8 @@ function reward(i) {
     v = achievementValues()[k];
   modal(
     t,
-    '<canvas class="model" id="prize" tabindex="0" aria-label="Вращать трофей стрелками"></canvas><div class="center"><h2>' +
+    rankTag(i) +
+      '<canvas class="model" id="prize" tabindex="0" aria-label="Вращать трофей стрелками"></canvas><div class="center"><h2>' +
       r +
       "</h2><p>" +
       fmt(v) +

@@ -1,0 +1,1055 @@
+"use strict";
+const moFonts = [
+    "Os",
+    "Man",
+    "Impact",
+    "Georgia",
+    "Consolas",
+    "Arial Black",
+    "Trebuchet MS",
+    "Segoe Print",
+  ],
+  moFontNames = ["Oswald", "Manrope", ...moFonts.slice(2)],
+  moStyles = [
+    "Чистый",
+    "Неон",
+    "Стикер",
+    "Глава",
+    "Глитч",
+    "Кино",
+    "Комикс",
+    "Огонь",
+    "Плашка",
+    "Контур",
+    "Субтитры",
+    "Терминал",
+  ],
+  moEntries = [
+    "Пружина",
+    "Вылет слева",
+    "Снизу",
+    "Печать",
+    "Масштаб",
+    "Поворот",
+    "Проявление",
+    "Разрез",
+    "Удар",
+    "Без входа",
+  ],
+  moPoses = [
+    "Стоять",
+    "Идти через кадр",
+    "Держать надпись",
+    "Появление головы",
+    "Махать рукой",
+    "Прыгнуть",
+  ],
+  moSpin = [
+    "Поворот и стоп",
+    "По кругу",
+    "Парение",
+    "Качание",
+    "Статично",
+    "Вращение в плоскости",
+  ],
+  moPresets = [
+    ["Цель", 0, 0, "#ffffff", "#ff3957"],
+    ["Подземелье", 1, 4, "#fff8ff", "#ae67ff"],
+    ["Добыча", 2, 0, "#fff0af", "#eb8221"],
+    ["Глава 01", 3, 7, "#ffffff", "#ff4359"],
+    ["Сбой", 4, 8, "#ffffff", "#00ecff"],
+    ["Пролог", 5, 6, "#fff2e1", "#c5a475"],
+    ["Удар", 6, 8, "#fff062", "#e73b52"],
+    ["Финал", 7, 2, "#fff9d6", "#ff6800"],
+    ["Метка", 8, 1, "#ffffff", "#1963d3"],
+    ["Контур", 9, 5, "#f7f4ff", "#a993ff"],
+    ["Реплика", 10, 2, "#ffffff", "#19161f"],
+    ["Код", 11, 3, "#a4ffac", "#009b6f"],
+  ];
+const moDefaults = {
+  obj: "vl_tool_diamondspear",
+  title: "ЦЕЛЬ",
+  subtitle: "",
+  style: 0,
+  entry: 0,
+  font: 0,
+  fg: "#ffffff",
+  accent: "#ff3957",
+  duration: 3.2,
+  enter: 0.7,
+  exit: 0.35,
+  freeze: 1.15,
+  spin: 0,
+  speed: 1,
+  pose: 0,
+  tilt: 8,
+  yaw: -15,
+  roll: 0,
+  size: 66,
+  ox: 50,
+  oy: 35,
+  tx: 50,
+  ty: 78,
+  fontSize: 17,
+  stroke: 3,
+  shade: 30,
+  tracking: 0,
+  angle: 0,
+  opacity: 100,
+  exitMode: 1,
+  ratio: 0,
+  decoration: 0,
+  sky: 0,
+  wipe: 0,
+  openTime: 0.65,
+  drift: 60,
+  strength: 100,
+  shadeBg: 16,
+  photo: "",
+  px: 50,
+  py: 50,
+  pSize: 60,
+  pAngle: 0,
+  picIn: 0,
+};
+let mo = { ...moDefaults },
+  moProject = "",
+  moGroup = "Все",
+  moSearch = "",
+  moPane = 0,
+  moFrame = 0,
+  moStart = 0,
+  moTime = 0.9,
+  moPlaying = true,
+  moSkin = "",
+  moSkinRead = false,
+  moEditing = null,
+  moBg = 0,
+  moSaving = false,
+  moCancel = false,
+  moListToken = 0;
+const moRow = (id) =>
+  id === "skin"
+    ? ["Мой скин", "Персонаж"]
+    : models3D[id] ||
+      (db.customArt?.[id] && [db.customArt[id].name, "Мои"]) || [
+        "Только текст",
+        "",
+      ];
+function validMotion(m) {
+  return (
+    m &&
+    Object.keys(moDefaults).every(
+      (k) =>
+        typeof m[k] === typeof moDefaults[k] &&
+        (typeof m[k] !== "number" || Number.isFinite(m[k])),
+    ) &&
+    /^#[a-f0-9]{6}$/i.test(m.fg) &&
+    /^#[a-f0-9]{6}$/i.test(m.accent) &&
+    /^[a-z0-9_-]*$/i.test(m.obj) &&
+    m.sky >= 0 &&
+    m.sky < sceneSkies.length &&
+    Number.isInteger(m.sky) &&
+    /^[a-z0-9_-]*$/i.test(m.photo) &&
+    m.duration >= 0.2 &&
+    m.duration <= 90 &&
+    m.title.length <= 500 &&
+    m.subtitle.length <= 200
+  );
+}
+async function ensureObj(id) {
+  if (!id) return [];
+  if (ForgeObjects.has(id)) return ForgeObjects.ensure(id);
+  if (id === "skin") {
+    if (!moSkinRead) {
+      const response = await fetch("skin");
+      moSkin = await response.text();
+      moSkinRead = true;
+    }
+    const data =
+      db.ownSkin || (moSkin ? "data:image/webp;base64," + moSkin : "");
+    if (!data) throw Error("Загрузи свой скин 64 × 64");
+    return ForgeObjects.ensure(id, null, data);
+  }
+  let row = models3D[id];
+  if (!row && db.customArt?.[id]) {
+    const art = db.customArt[id],
+      r = await fetch("imports/" + id + "." + art.kind);
+    if (!r.ok) throw Error("Не найден файл модели");
+    const data = await fileURL(await r.blob());
+    row = [
+      art.name,
+      "Мои",
+      data.replace(
+        /^data:.*?;/,
+        "data:" + (art.kind === "glb" ? "model/gltf-binary" : art.mime) + ";",
+      ),
+    ];
+  }
+  if (!row) throw Error("Выбери другую модель");
+  return ForgeObjects.ensure(id, row);
+}
+const fileURL = (file) =>
+  new Promise((resolve, reject) => {
+    let r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(Error("Ошибка чтения"));
+    r.readAsDataURL(file);
+  });
+const moDims = (m, w = 1280) =>
+  m.ratio === 2
+    ? [Math.round((w * 9) / 16), w]
+    : m.ratio === 1
+      ? [w, w]
+      : [w, Math.round((w * 9) / 16)];
+const moEase = (q) => 1 - (1 - clamp(q, 0, 1)) ** 3;
+function drawMotion(g, w, h, m, t, duration) {
+  const scale = Math.min(w / 1.26, h),
+    u = clamp(t / Math.max(0.001, m.enter), 0, 1),
+    e = moEase(u),
+    end = m.exit ? clamp((duration - t) / m.exit, 0, 1) : 1,
+    phase = m.freeze > 0 ? Math.min(m.freeze, t) : t;
+  const s = phase * m.speed,
+    rad = Math.PI / 180,
+    skin = m.obj === "skin";
+  g.save();
+  g.globalAlpha = (m.opacity / 100) * (m.exitMode === 0 ? 1 : end);
+  if (m.exitMode === 2) g.translate(0, -1 * (1 - end) ** 2 * h * 0.3);
+  if (m.exitMode === 3) {
+    g.translate(w / 2, h / 2);
+    g.scale(end, end);
+    g.translate(-w / 2, -h / 2);
+  }
+  drawPlate(g, w, h, m, t);
+  if (m.photo) drawStill(g, w, h, m, t);
+  if (m.obj) {
+    let rot = m.yaw * rad,
+      pitch = m.tilt * rad,
+      roll = m.roll * rad,
+      x = (m.ox * w) / 100,
+      y = (m.oy * h) / 100,
+      side = (scale * m.size) / 100;
+    if (m.spin === 0) rot += Math.PI * 2 * (1 - moEase(s / (m.freeze || 1.1)));
+    if (m.spin === 1) rot += s * 3;
+    if (m.spin === 2) {
+      y += 0.035 * scale * Math.sin(s * 3);
+      rot += 0.31 * Math.sin(s * 2);
+    }
+    if (m.spin === 3) roll += 0.32 * Math.sin(s * 4);
+    if (m.spin === 5) roll += s * 3;
+    if (skin && m.pose === 1) {
+      x =
+        (s / Math.max(0.1, (m.freeze || duration) * m.speed)) *
+          (w + side * 0.65) -
+        side * 0.325;
+      rot += 1.17;
+    }
+    if (skin && m.pose === 3) y += (1 - e) * h * 0.7;
+    const image = ForgeObjects.render(
+      m.obj,
+      s,
+      rot,
+      pitch,
+      roll,
+      m.pose,
+      side > 700 ? 1024 : side > 360 ? 640 : 384,
+    );
+    if (image) {
+      g.save();
+      g.translate(x, y);
+      const factor =
+        m.entry === 9 ? 1 : Math.max(0.001, e + 0.1 * Math.sin(u * Math.PI));
+      g.scale(factor, factor);
+      g.drawImage(image, -side / 2, -side / 2, side, side);
+      g.restore();
+    }
+  }
+  if (!m.title && !m.subtitle) {
+    g.restore();
+    return;
+  }
+  const fs = (m.fontSize / 100) * scale,
+    style = m.style,
+    ink = m.fg,
+    color = m.accent;
+  let x = (w * m.tx) / 100,
+    y = (h * m.ty) / 100,
+    letter = m.title;
+  g.translate(x, y);
+  g.rotate(m.angle * rad);
+  if (m.entry !== 9) {
+    g.globalAlpha *= Math.min(1, 5 * u);
+    switch (m.entry) {
+      case 0: {
+        let k = Math.max(
+          0.001,
+          e + 0.2 * Math.sin(u * Math.PI * 1.6) * (1 - u),
+        );
+        g.scale(k, k);
+        break;
+      }
+      case 1:
+        g.translate(-(1 - e) * w, 0);
+        break;
+      case 2:
+        g.translate(0, h * (1 - e) * 0.36);
+        break;
+      case 3:
+        letter = Array.from(letter)
+          .slice(0, Math.ceil(u * Array.from(letter).length))
+          .join("");
+        break;
+      case 4:
+        g.scale(1 + 2 * (1 - e), 1 + 2 * (1 - e));
+        break;
+      case 5:
+        g.rotate((1 - e) * -Math.PI);
+        g.scale(e, e);
+        break;
+      case 6:
+        g.globalAlpha *= u;
+        break;
+      case 7:
+        g.beginPath();
+        g.rect(-w / 2, -h / 2, w * u, h);
+        g.clip();
+        break;
+      case 8:
+        g.translate(
+          Math.sin(u * 48) * (1 - u) * 0.065 * scale,
+          Math.cos(u * 33) * (1 - u) * 0.034 * scale,
+        );
+        break;
+    }
+  }
+  const lines = letter.split("\n").slice(0, 4);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  const family = moFonts[m.font] || "Os";
+  g.font = "bold " + fs + 'px "' + family + '", Man, sans-serif';
+  g.letterSpacing = (m.tracking * scale) / 720 + "px";
+  const max = w * 0.87,
+    width = Math.min(
+      max,
+      Math.max(1, ...lines.map((s) => g.measureText(s).width)),
+    ),
+    height = fs * (lines.length * 1.12 - 0.12);
+  const unit = fs * 0.12;
+  const plate = (dx, dy, pw, ph, c, r) => {
+    g.beginPath();
+    g.fillStyle = c;
+    g.roundRect(dx, dy, pw, ph, r);
+    g.fill();
+  };
+  if (
+    m.decoration === 1 ||
+    style === 8 ||
+    style === 10 ||
+    style === 11 ||
+    (skin && m.pose === 2)
+  ) {
+    const plaque =
+      skin && m.pose === 2 ? Math.max(width, scale * m.size * 0.00545) : width;
+    plate(
+      -plaque / 2 - unit * 1.55,
+      -height / 2 - unit,
+      plaque + unit * 3.1,
+      height + unit * 2,
+      style === 8 ? color : "#0c0b12ed",
+      unit * 0.7,
+    );
+    if (style === 11 || (skin && m.pose === 2))
+      plate(
+        -plaque / 2 - unit * 1.55,
+        height / 2 + unit * 0.55,
+        plaque + unit * 3.1,
+        unit * 0.45,
+        color,
+        unit * 0.1,
+      );
+  }
+  if (style === 3 || m.decoration === 2) {
+    const r = width / 2 + unit;
+    plate(-r, -height * 0.65, 2 * r, 0.25 * unit, color, 2);
+    plate(-r, height * 0.61, 2 * r, 0.25 * unit, color, 2);
+  }
+  if (style === 5) {
+    for (let sign of [-1, 1])
+      plate(
+        sign * (width / 2 + unit * 2) - unit * 1.3,
+        -unit / 9,
+        unit * 2.6,
+        unit * 0.18,
+        color,
+        1,
+      );
+  }
+  if (style === 6) g.transform(1, 0, -0.18, 1, 0, 0);
+  if (m.decoration === 3) {
+    for (let i = 0; i < 20; i++) {
+      let q = (i * 0.618 + t * 0.5) % 1;
+      g.globalAlpha *= 0.85;
+      plate(
+        Math.cos(i * 31) * width * 0.62,
+        (0.69 - q * 1.65) * height,
+        unit * 0.22,
+        unit * 0.22,
+        color,
+        0,
+      );
+      g.globalAlpha /= 0.85;
+    }
+  }
+  lines.forEach((v, j) => {
+    const y = (j - (lines.length - 1) / 2) * fs * 1.12;
+    const layer = (c, xx, yy, b = 0) => {
+      g.fillStyle = g.strokeStyle = c;
+      if (b) {
+        g.lineWidth = b;
+        g.strokeText(v, xx, y + yy, max);
+      } else g.fillText(v, xx, y + yy, max);
+    };
+    g.save();
+    g.shadowColor = "#000000dd";
+    g.shadowBlur = (m.shade / 100) * fs * 0.4;
+    g.shadowOffsetY = (m.shade / 100) * fs * 0.12;
+    if (style === 1 || style === 7) {
+      g.shadowColor = color;
+      g.shadowBlur = 0.33 * fs;
+      layer(color, 0, 0, unit * 0.85);
+    }
+    if (style === 2 || style === 6) {
+      layer(color, unit * 0.45, unit * 0.7, unit * 1.58);
+      layer("#11121e", 0, 0, unit * 1.21);
+    }
+    if (style === 4) {
+      let z = 0.04 * fs * (1 + Math.sin(phase * 24));
+      layer("#ff2756", z, 0);
+      layer(color, -z, 0);
+    }
+    if (m.stroke && style !== 9) layer("#0c0d16", 0, 0, (m.stroke * fs) / 100);
+    if (style === 7) {
+      let grad = g.createLinearGradient(0, y - 0.45 * fs, 0, y + 0.5 * fs);
+      grad.addColorStop(0, ink);
+      grad.addColorStop(1, color);
+      layer(grad, 0, 0);
+    } else layer(ink, 0, 0, style === 9 ? fs * 0.038 : 0);
+    g.restore();
+  });
+  if (m.subtitle) {
+    g.font = "bold " + Math.min(fs * 0.35, scale * 0.06) + "px Man";
+    g.letterSpacing = scale * 0.004 + "px";
+    g.fillStyle = ink;
+    g.shadowColor = "black";
+    g.shadowBlur = 6;
+    g.fillText(m.subtitle, 0, height * 0.5 + fs * 0.35, w * 0.87);
+  }
+  g.restore();
+}
+const moSelect = (key, label, values) =>
+  `<label>${label}<select data-mo="${key}">${values.map((name, i) => `<option value="${i}" ${i === mo[key] ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`;
+const moRange = (key, title, min, max, step = 1, unit = "") =>
+  `<label class="mRange">${title}<output data-unit="${unit}">${mo[key]}${unit}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${mo[key]}" data-mo="${key}"></label>`;
+function moInspector() {
+  const r = moRange,
+    s = moSelect;
+  return `<div class="moTabs">${["Текст", "Модель", "Движение", "Фон"].map((n, j) => B("mo_tab:" + j, n, "", "mini " + (moPane === j ? "on" : "ghost"))).join("")}</div><div class="moControls stack">${
+    moPane === 3
+      ? backgroundOptions()
+      : moPane === 0
+        ? `
+ <label>Текст<textarea rows="2" data-mo="title" maxlength="500" placeholder="Например, ГЛАВА 1">${esc(mo.title)}</textarea></label>
+ <input data-mo="subtitle" maxlength="200" value="${esc(mo.subtitle)}" placeholder="Вторая строка" aria-label="Подзаголовок">
+ <div class="mPair">${s("style", "Стиль", moStyles)}${s("font", "Шрифт", moFontNames)}</div>
+ <div class="mPair"><label>Текст<input type="color" data-mo="fg" value="${mo.fg}"></label><label>Акцент<input type="color" data-mo="accent" value="${mo.accent}"></label></div>
+ ${r("fontSize", "Размер", 3, 44, 1, "%")}${r("tx", "Центр X", 0, 100, 1, "%")}${r("ty", "Центр Y", 0, 100, 1, "%")}
+ ${r("angle", "Наклон", -180, 180, 1, "°")}${r("stroke", "Обводка", 0, 24)}${r("shade", "Тень", 0, 100)}${r("tracking", "Интервал", -4, 24)}
+ ${s("decoration", "Декор", ["Нет", "Плашка", "Линии", "Искры"])}`
+        : moPane === 1
+          ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
+ <div id="moClip">${mo.obj === "skin" ? s("pose", "Действие", moPoses) : ""}</div>
+ ${s("spin", "Вращение", moSpin)}${r("size", "Масштаб", 8, 170, 1, "%")}${r("ox", "Позиция X", -10, 110, 1, "%")}${r("oy", "Позиция Y", -10, 110, 1, "%")}
+ ${r("yaw", "Разворот", -180, 180, 1, "°")}${r("tilt", "Наклон", -100, 100, 1, "°")}${r("roll", "Крен", -180, 180, 1, "°")}
+ <small>Потяни объект в окне. С зажатым Shift он вращается.</small>`
+          : `
+ ${s("entry", "Вход", moEntries)}${s("exitMode", "Выход", ["Без выхода", "Затухание", "Вверх", "Уменьшение"])}
+ ${r("duration", "Длина", 0.5, 30, 0.1, " с")}${r("enter", "Вход", 0, 4, 0.05, " с")}${r("exit", "Выход", 0, 4, 0.05, " с")}
+ ${r("freeze", "Стоп модели", 0, Math.max(mo.duration, mo.freeze), 0.05, " с")}<small>0 — двигаться весь клип. Затем модель остаётся в выбранной позе.</small>
+ ${r("speed", "Скорость", 0.1, 4, 0.1, "×")}${r("opacity", "Непрозрачность", 0, 100, 1, "%")}
+ ${s("ratio", "Холст для скачивания", ["16:9", "1:1", "9:16"])}`
+  }</div>`;
+}
+function moGrid() {
+  const entries = Object.keys(models3D)
+    .concat(Object.keys(db.customArt || {}))
+    .filter((k) => {
+      const [n, group] = moRow(k);
+      return (
+        (moGroup === "Все" ||
+          moGroup === group ||
+          (moGroup === "★" && db.artFav?.includes(k))) &&
+        (n + " " + k).toLowerCase().includes(moSearch.trim().toLowerCase())
+      );
+    });
+  return (
+    entries
+      .map((k) => {
+        const row = moRow(k),
+          img =
+            (typeof modelThumbs !== "undefined" && modelThumbs[k]) ||
+            db.customArt?.[k]?.preview ||
+            (typeof row[2] === "string" ? row[2] : "");
+        return `<button type="button" class="assetTile ${mo.obj === k ? "picked" : ""}" data-a="mo_pick:${k}" title="${esc(row[0])}">${img ? `<img loading="lazy" src="${img}" alt="">` : I("box")}<span>${esc(row[0])}</span>${db.artFav?.includes(k) ? "<i>★</i>" : ""}</button>`;
+      })
+      .join("") || empty("Ничего не найдено")
+  );
+}
+function motionPage(p) {
+  if (moProject !== p.id) {
+    moProject = p.id;
+    mo = validMotion(p.motionDraft) ? { ...p.motionDraft } : { ...moDefaults };
+    moEditing = null;
+  }
+  const cats = [
+      "Все",
+      "★",
+      ...new Set(Object.values(models3D).map((x) => x[1])),
+      "Мои",
+    ],
+    editing = moEditing && p.fx?.includes(moEditing);
+  return `<div class="studioBar between"><div class="row">${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (mo.obj === "skin" ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Шаблоны", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
+ <div class="tools">${B("mo_save", "Сохранить", "save", "mini")}${B("mo_export", "Скачать", "dl", "mini")}${B("mo_apply", editing ? "Обновить слой" : "В монтаж · " + clock(playHead), "plus", "primary mini")}</div></div>
+ <section class="motionStudio">
+ <div class="moShelf"><div class="between"><h3>Модели <small>${Object.keys(models3D).length}</small></h3>${Q("mo_import", "plus", "Импортировать PNG, WebP или GLB")}</div>
+ <input type="search" id="moSearch" placeholder="Копьё, дракон…" value="${esc(moSearch)}"><div class="chips">${cats.map((n) => B("mo_group:" + n, n, "", "mini " + (moGroup === n ? "on" : "ghost"))).join("")}</div>
+ <div class="moTiles">${moGrid()}</div><div class="between">${B("mo_import", "Свой объект", "plus", "mini ghost")}${Q("mo_credits", "link", "Источники и лицензии")}</div></div>
+ <div class="moSpace"><div class="between"><div class="row">${mo.obj && mo.obj !== "skin" ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${mo.obj === "skin" ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
+ <div class="moView bg${moBg}"><canvas id="moCanvas"></canvas><div id="moStatus"></div></div>
+ <div class="transport row">${Q("mo_play", moPlaying ? "pause" : "play", "Пауза или пуск")}<input type="range" id="moScrub" min="0" max="${mo.duration}" step=".01" value="${moTime}"><small id="moClock"></small>${Q("mo_again", "loop", "Сначала")}</div>
+ <div class="between"><b>Оформление</b><small>${mo.obj === "skin" ? "Действия во вкладке «Модель»" : "Перетаскивай текст и предмет"}</small></div>
+ <div class="styleGrid">${moPresets.map(([n, s, e, c, a], i) => `<button data-a="mo_preset:${i}" class="moSample s${s} ${mo.style === i ? "picked" : ""}" style="--ink:${c};--accent:${a}">${n}</button>`).join("")}</div>
+ </div>
+ <div class="moRight">${moInspector()}</div></section><input type="file" id="moFile" hidden accept=".glb,image/png,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
+}
+function motionStop() {
+  cancelAnimationFrame(moFrame);
+  moListToken++;
+}
+function moRestart() {
+  moTime = 0;
+  moPlaying = true;
+  moStart = performance.now();
+  html('[data-a="mo_play"]', I("pause"));
+}
+function moRemember() {
+  if (moProject !== current().id) return;
+  current().motionDraft = { ...mo };
+  save();
+}
+function moUpdate(restart = true) {
+  const shelf = $(".moTiles")?.scrollTop || 0;
+  moRemember();
+  if (restart) moRestart();
+  render();
+  if ($(".moTiles")) $(".moTiles").scrollTop = shelf;
+}
+function moAim() {
+  if (mo.obj === "skin") {
+    Object.assign(mo, {
+      spin: 4,
+      tilt: 0,
+      yaw: -10,
+      roll: 0,
+      size: 92,
+      ox: 50,
+      oy: 50,
+      ty: 78,
+      tx: 50,
+      freeze: 0,
+    });
+    if (mo.pose === 2) Object.assign(mo, { ty: 39, fontSize: 10, yaw: 0 });
+    if (mo.pose === 3) Object.assign(mo, { size: 60, oy: 36, yaw: -18 });
+    if (mo.pose === 1)
+      Object.assign(mo, { duration: 4, ty: 16, size: 78, oy: 60 });
+  } else
+    Object.assign(mo, {
+      pose: 0,
+      spin: 0,
+      size: mo.title ? 66 : 92,
+      tilt: moRow(mo.obj)[1] === "Блоки" ? 24 : 8,
+      yaw: -22,
+      ox: 50,
+      oy: mo.title ? 35 : 50,
+      ty: 78,
+      freeze: 1.15,
+    });
+}
+function moBindInputs() {
+  const target = $(".moControls");
+  if (!target) return;
+  target.oninput = (e) => {
+    let key = e.target.dataset.mo;
+    if (!key) return;
+    mo[key] =
+      typeof moDefaults[key] === "number" ? +e.target.value : e.target.value;
+    const out = e.target.previousElementSibling;
+    if (out?.tagName === "OUTPUT") out.textContent = mo[key] + out.dataset.unit;
+    if (key === "pose" && mo.obj === "skin") {
+      moAim();
+      return moUpdate();
+    }
+    if (key === "sky") return moUpdate();
+    if (["wipe", "picIn"].includes(key)) moRestart();
+    if (key === "duration") {
+      $("#moScrub").max = mo.duration;
+      let v = $('[data-mo="freeze"]');
+      if (v) v.max = mo.duration;
+    }
+    if (key === "ratio") return moUpdate(false);
+    if (
+      [
+        "pose",
+        "style",
+        "entry",
+        "spin",
+        "exitMode",
+        "font",
+        "decoration",
+      ].includes(key)
+    )
+      moRestart();
+    if (["title", "subtitle"].includes(key)) {
+      moPlaying = false;
+      moTime = mo.duration * 0.6;
+      html('[data-a="mo_play"]', I("play"));
+    }
+    moRemember();
+  };
+}
+function motionBind() {
+  const c = $("#moCanvas"),
+    g = c.getContext("2d"),
+    token = ++moListToken;
+  [c.width, c.height] = moDims(mo);
+  moStart = performance.now() - moTime * 1000;
+  $("#moSearch").oninput = (e) => {
+    moSearch = e.target.value;
+    html(".moTiles", moGrid());
+  };
+  $("#moScrub").oninput = (e) => {
+    moPlaying = false;
+    moTime = +e.target.value;
+    html('[data-a="mo_play"]', I("play"));
+  };
+  $("#moFile").onchange = (e) =>
+    moImport(e.target.files[0], false).catch((e) => toast(e.message));
+  $("#moSkinFile").onchange = (e) =>
+    moImport(e.target.files[0], true).catch((e) => toast(e.message));
+  moBindInputs();
+  if (mo.obj && !ForgeObjects.has(mo.obj))
+    fill("#moStatus", "Загружаю модель…");
+  ensureScene(mo)
+    .then((clips) => {
+      if (token !== moListToken) return;
+      fill("#moStatus", "");
+      if (clips?.length && mo.obj !== "skin")
+        html(
+          "#moClip",
+          moSelect("pose", "Действие модели", ["Авто", ...clips]),
+        );
+    })
+    .catch((e) => {
+      if (token === moListToken) fill("#moStatus", e.message);
+    });
+  let last = -1,
+    previous = "";
+  function run(now) {
+    if (!c.isConnected) return;
+    if (moPlaying) moTime = ((now - moStart) / 1000) % mo.duration;
+    const key =
+      moTime +
+      " " +
+      JSON.stringify(mo) +
+      ForgeObjects.has(mo.obj) +
+      artPixels.size;
+    if (now - last > 30 && !document.hidden && key !== previous) {
+      previous = key;
+      last = now;
+      g.clearRect(0, 0, c.width, c.height);
+      drawMotion(g, c.width, c.height, mo, moTime, mo.duration);
+      $("#moScrub").value = moTime;
+      fill("#moClock", moTime.toFixed(2) + " / " + mo.duration + " с");
+    }
+    moFrame = requestAnimationFrame(run);
+  }
+  moFrame = requestAnimationFrame(run);
+  c.onpointerdown = (e) => {
+    const b = c.getBoundingClientRect(),
+      at = ((e.clientY - b.top) / b.height) * 100;
+    const text =
+      (!mo.obj && !mo.photo) ||
+      (mo.title &&
+        Math.abs(at - mo.ty) < Math.max(8, mo.fontSize * 0.72) &&
+        !e.shiftKey);
+    let photo = mo.photo && (!mo.obj || moPane === 3) && !text;
+    let a = e.shiftKey ? "yaw" : text ? "tx" : photo ? "px" : "ox",
+      d = e.shiftKey ? "tilt" : text ? "ty" : photo ? "py" : "oy",
+      x = mo[a],
+      y = mo[d],
+      k = e.shiftKey ? 260 : 100;
+    c.setPointerCapture(e.pointerId);
+    moPlaying = false;
+    html('[data-a="mo_play"]', I("play"));
+    c.onpointermove = (v) => {
+      mo[a] = Math.round(
+        clamp(
+          x + ((v.clientX - e.clientX) / b.width) * k,
+          k === 100 ? 0 : -180,
+          k === 100 ? 100 : 180,
+        ),
+      );
+      mo[d] = Math.round(
+        clamp(
+          y + ((v.clientY - e.clientY) / b.height) * k,
+          k === 100 ? 0 : -100,
+          100,
+        ),
+      );
+      for (const key of [a, d]) {
+        let el = $('[data-mo="' + key + '"]');
+        if (el) {
+          el.value = mo[key];
+          el.previousElementSibling.textContent =
+            mo[key] + el.previousElementSibling.dataset.unit;
+        }
+      }
+    };
+    c.onlostpointercapture = () => {
+      c.onpointermove = null;
+      moRemember();
+    };
+  };
+}
+async function moImport(file, isSkin) {
+  if (!file) return;
+  if (file.size > (isSkin ? 524288 : 15 * 1048576))
+    throw Error("Скин до 512 КБ, модели до 15 МБ");
+  const glb = !isSkin && /\.glb$/i.test(file.name);
+  if (!glb && !["image/png", "image/webp"].includes(file.type))
+    throw Error("Выбери PNG, WebP или GLB");
+  let uri = await fileURL(file);
+  if (!glb) {
+    let image = new Image();
+    image.src = uri;
+    await image.decode();
+    if (isSkin && (image.width !== 64 || image.height !== 64))
+      throw Error("Нужна развёртка скина 64 × 64");
+    if (Math.max(image.width, image.height) > 4096)
+      throw Error("Максимум 4096 пикселей по стороне");
+  }
+  if (isSkin) {
+    ForgeObjects.reset("skin");
+    db.ownSkin = uri;
+    mo.obj = "skin";
+    mo.pose = 0;
+    moPane = 1;
+    moAim();
+    return moUpdate();
+  }
+  const id = uid(),
+    name = file.name.replace(/\.[^.]+$/, "").slice(0, 54),
+    kind = glb ? "glb" : "picture";
+  await ForgeObjects.ensure(id, [
+    name,
+    "Мои",
+    glb ? uri.replace(/^data:.*?;/, "data:model/gltf-binary;") : uri,
+  ]);
+  const preview = ForgeObjects.render(id, 0, -0.4, 0.15, 0, 0, 128).toDataURL(
+    "image/webp",
+  );
+  const result = await fetch("imports/" + id + "." + kind, {
+    method: "POST",
+    body: file,
+  });
+  if (!result.ok) throw Error("Не удалось сохранить модель");
+  (db.customArt ??= {})[id] = {
+    kind,
+    name,
+    mime: glb ? "model/gltf-binary" : file.type,
+    preview,
+  };
+  mo.obj = id;
+  moGroup = "Мои";
+  moSearch = "";
+  moPane = 1;
+  moAim();
+  moUpdate();
+}
+async function motionAction(k, x) {
+  let p = current(),
+    id = mo.obj;
+  switch (k) {
+    case "mo_group":
+      moGroup = x;
+      moSearch = "";
+      moUpdate(false);
+      $(".moTiles").scrollTop = 0;
+      return;
+    case "mo_pick":
+      mo.obj = x;
+      moPane = 1;
+      moAim();
+      if (mo.photo) {
+        mo.ox = 70;
+        mo.px = 27;
+        mo.py = mo.oy;
+        mo.pSize = 41;
+      }
+      return moUpdate();
+    case "mo_fav":
+      db.artFav ??= [];
+      db.artFav = db.artFav.includes(id)
+        ? db.artFav.filter((k) => k !== id)
+        : [...db.artFav, id];
+      return moUpdate(false);
+    case "mo_tab":
+      moPane = +x;
+      return moUpdate(false);
+    case "mo_play":
+      moPlaying = !moPlaying;
+      moStart = performance.now() - moTime * 1000;
+      return html('[data-a="mo_play"]', I(moPlaying ? "pause" : "play"));
+    case "mo_again":
+      return moRestart();
+    case "mo_bg":
+      moBg = (moBg + 1) % 3;
+      $(".moView").className = "moView bg" + moBg;
+      return;
+    case "mo_no":
+      mo.obj = "";
+      mo.ty = 50;
+      mo.tx = 50;
+      moPane = 0;
+      return moUpdate();
+    case "mo_skin":
+      mo.obj = "skin";
+      moPane = 1;
+      mo.pose = 2;
+      moAim();
+      return moUpdate();
+    case "mo_upload":
+      return $("#moSkinFile").click();
+    case "mo_import":
+      return $("#moFile").click();
+    case "mo_reset":
+      mo = { ...moDefaults };
+      moPane = 0;
+      moEditing = null;
+      return moUpdate();
+    case "mo_preset": {
+      let [, style, entry, fg, accent] = moPresets[+x];
+      Object.assign(mo, {
+        style,
+        entry,
+        fg,
+        accent,
+        font: [0, 0, 1, 1, 2, 3, 2, 0, 1, 0, 1, 4][style],
+        tracking: style === 5 ? 9 : style === 3 ? 4 : 0,
+      });
+      moPane = 0;
+      return moUpdate();
+    }
+    case "mo_save":
+      return modal(
+        "Сохранить шаблон",
+        field(
+          "Название",
+          "moName",
+          mo.title ||
+            flatLabel(mo.photo) ||
+            (mo.sky ? sceneSkies[mo.sky] : moRow(id)[0]),
+          'maxlength="80"',
+        ) + B("mo_commit", "В шаблоны", "save", "primary"),
+      );
+    case "mo_commit":
+      (db.motionLibrary ??= []).push({
+        ...mo,
+        name: $("#moName").value.trim() || "Шаблон",
+      });
+      save(true);
+      closePop();
+      return toast("Шаблон сохранён");
+    case "mo_saved":
+      return modal(
+        "Шаблоны",
+        (db.motionLibrary || [])
+          .map(
+            (m, i) =>
+              `<div class="between">${B("mo_load:" + i, esc(m.name), "play", "ghost")}${Q("mo_drop:" + i, "trash", "Удалить")}</div>`,
+          )
+          .join("") ||
+          empty("Нажми «Сохранить» в редакторе, чтобы добавить шаблон."),
+      );
+    case "mo_drop":
+      db.motionLibrary.splice(+x, 1);
+      save();
+      return motionAction("mo_saved");
+    case "mo_load":
+      mo = { ...db.motionLibrary[+x] };
+      closePop();
+      return moUpdate();
+    case "mo_apply": {
+      if (!mo.obj && !mo.title && !mo.subtitle && !mo.photo && !mo.sky)
+        throw Error("Добавь текст или модель");
+      await ensureScene(mo);
+      p.fx ??= [];
+      edCheckpoint();
+      const f = {
+        type: "motion",
+        i: 0,
+        mine: "",
+        file: videoProject === p.id ? mediaName : "",
+        at: videoProject === p.id ? +playHead.toFixed(3) : 0,
+        size: 100,
+        volume: 0,
+        y: 50,
+        duration: mo.duration,
+        design: { ...mo },
+      };
+      if (moEditing && p.fx.includes(moEditing)) {
+        moEditing.design = f.design;
+        moEditing.duration = mo.duration;
+        edSelected = p.fx.indexOf(moEditing);
+      } else if (mo.sky) {
+        p.fx.unshift(f);
+        edSelected = 0;
+      } else edSelected = p.fx.push(f) - 1;
+      moEditing = null;
+      projectAction(p);
+      save(true);
+      award();
+      return nav("room");
+    }
+    case "mo_export":
+      return modal(
+        "Сохранить вставку",
+        `<p>Без выбранного фона сохраняется прозрачность. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["PNG", "GIF", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для мягких краёв выбирай PNG.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
+      );
+    case "mo_cancel":
+      moCancel = true;
+      closePop();
+      return;
+    case "mo_out":
+      return moDownload(x);
+    case "mo_credits":
+      return modal(
+        "Источники и использование",
+        `<p>Объекты 3D и часть иконок — Netforge, Quaternius и Kenney, CC0. Булава — Lorc, Game-icons.net, CC BY 3.0. Текстуры VoxeLibre — XSSheep и участники, CC BY-SA 3.0. Для них сохраняй указание автора и условия лицензии при публикации.</p>${B("mo_notice", "Сохранить атрибуцию", "dl")}`,
+      );
+    case "mo_notice":
+      return download("Forge-Credits.txt", moCredits());
+  }
+}
+function moCredits() {
+  return "VoxeLibre / Pixel Perfection, XSSheep & contributors. https://github.com/VoxeLibre/VoxeLibre/tree/4492ce6ff8d856daa4567abe2ea689f4e7a39842/textures · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/ · textures rendered in 3D.\nSpiked mace, Lorc, https://game-icons.net/1x1/lorc/spiked-mace.html · CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ · background removed and voxelized.\nNetforge asset library 0.2.0, Quaternius, Kenney and contributors · CC0.";
+}
+const moBlob = (c) =>
+  new Promise((res, rej) =>
+    c.toBlob(
+      (blob) => (blob ? res(blob) : rej(Error("Не удалось закодировать кадр"))),
+      "image/png",
+    ),
+  );
+async function moDownload(type) {
+  if (moSaving) return;
+  const m = { ...mo },
+    fps = +$("#moRate").value,
+    size = Math.min(+$("#moRes").value, type === "GIF" ? 960 : 1920);
+  const frames = type === "PNG" ? 1 : Math.round(fps * m.duration),
+    files = {},
+    c = document.createElement("canvas");
+  [c.width, c.height] = moDims(m, size);
+  let g = c.getContext("2d", { willReadFrequently: true }),
+    gif = type === "GIF" ? forgeGIF.GIFEncoder() : null;
+  const name =
+    "Forge-" +
+    safeAsset(
+      m.title ||
+        flatLabel(m.photo) ||
+        (m.sky ? sceneSkies[m.sky] : moRow(m.obj)[0]),
+    );
+  const time = moTime;
+  moSaving = true;
+  moCancel = false;
+  moPlaying = false;
+  html('[data-a="mo_play"]', I("play"));
+  try {
+    await ensureScene(m);
+    await document.fonts.ready;
+    let bytes = 0;
+    for (let j = 0; j < frames; j++) {
+      if (moCancel || !$("#moProgress")) return;
+      g.clearRect(0, 0, c.width, c.height);
+      drawMotion(
+        g,
+        c.width,
+        c.height,
+        m,
+        type === "PNG" ? time : j / fps,
+        m.duration,
+      );
+      if (gif) {
+        let px = g.getImageData(0, 0, c.width, c.height).data;
+        const palette = forgeGIF.quantize(px, 128, {
+          format: "rgba4444",
+          oneBitAlpha: true,
+        });
+        const idx = forgeGIF.applyPalette(px, palette, "rgba4444"),
+          transparentIndex = palette.findIndex((p) => p[3] === 0);
+        gif.writeFrame(idx, c.width, c.height, {
+          palette,
+          delay:
+            Math.round(((j + 1) * 100) / fps) * 10 -
+            Math.round((j * 100) / fps) * 10,
+          transparent: transparentIndex >= 0,
+          transparentIndex: Math.max(0, transparentIndex),
+          dispose: 2,
+        });
+      } else {
+        const data = await moBlob(c);
+        if (type === "PNG") {
+          download(name + ".png", data);
+          closePop();
+          return;
+        }
+        files["frames/" + String(j).padStart(5, "0") + ".png"] = new Uint8Array(
+          await data.arrayBuffer(),
+        );
+        bytes += data.size;
+        if (bytes > 320 * 1024 * 1024)
+          throw Error("Больше 320 МБ. Уменьши длину или разрешение.");
+      }
+      fill("#moProgress", `Кадр ${j + 1} из ${frames} · ${fps} к/с`);
+      if (j % 2 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    if (gif) {
+      gif.finish();
+      download(name + ".gif", gif.bytes(), "image/gif");
+    } else {
+      files["credits.txt"] = new TextEncoder().encode(moCredits());
+      download(
+        name + "-" + fps + "fps.zip",
+        ForgeZip(files, { level: 0 }),
+        "application/zip",
+      );
+    }
+    if ($("#moProgress")) closePop();
+    toast("Вставка готова");
+  } catch (e) {
+    if ($("#moProgress")) fill("#moProgress", e.message);
+    else toast(e.message);
+  } finally {
+    moSaving = false;
+  }
+}

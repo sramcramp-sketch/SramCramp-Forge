@@ -14,7 +14,7 @@ function layout() {
       Object.entries(tabs)
         .map(
           ([k, [t, i]], j) =>
-            (j === 2
+            (j === 3
               ? '<div class="navtitle">Производство</div>'
               : k === "stats"
                 ? '<div class="navtitle">Мой канал</div>'
@@ -49,6 +49,7 @@ function layout() {
       I("save") +
       (broken ? "Ошибка записи" : dirty ? "Сохраняю…" : "Сохранено") +
       "</span>" +
+      xpBadge() +
       (page !== "session" && (page !== "home" || live)
         ? B(
             "nav:session",
@@ -135,6 +136,7 @@ function cal() {
     '<div class="box stack"><div class="between"><h3 style="text-transform:capitalize">' +
     month +
     '</h3><div class="tools">' +
+    Q("planOpen", "expand", "Открыть календарь") +
     Q("month:-1", "prev", "Прошлый месяц") +
     Q("month:1", "next", "Следующий месяц") +
     '</div></div><div class="cal">' +
@@ -144,7 +146,7 @@ function cal() {
     Array.from({ length: Math.ceil(n / 7) * 7 }, (_, i) => {
       const s = plus(start, i),
         a = db.daily[s],
-        worked = usedToday(a),
+        worked = workedOn(s),
         plan = onPlan(s),
         missed = s >= db.start && s < day() && plan && !worked;
       return (
@@ -154,7 +156,7 @@ function cal() {
         (s.slice(0, 7) !== calendarMonth.slice(0, 7)
           ? "off"
           : worked
-            ? a.work >= db.minutes * 60
+            ? a?.work >= db.minutes * 60
               ? "hot"
               : "hit"
             : missed
@@ -204,6 +206,7 @@ function home(p) {
     '</div></div><div class="serial">SC <b> / </b> ' +
     String(projects().length - projects().indexOf(p)).padStart(3, "0") +
     "</div></section>" +
+    missionPanel(p, true) +
     '<div class="stats">' +
     card(
       "fire",
@@ -1025,6 +1028,9 @@ function settings() {
     "<small>Работает вместе с определением программ. Запоминает имена и путь локальных записей при изменении размера. Рост файла сам по себе не подтверждает работу OBS.</small>" +
     B("options", "Сохранить настройки", "check", "primary") +
     '</div></div><div class="stack">' +
+    '<div id="pcPrefs">' +
+    pcPrefsView() +
+    "</div>" +
     obsBox() +
     '<div class="box stack"><h2>Данные на компьютере</h2><small>Для полного переноса сохрани папку Forge целиком, включая voice с дублями. В JSON находятся тексты, метки, статистика и обложки. Исходные видео и аудиофайлы туда не включены.</small>' +
     B("folder", "Открыть папку данных", "folder") +
@@ -1045,19 +1051,24 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.2.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
   if (!tabs[k] || cutting) return;
+  if (immersive && k !== "calendar") setImmersive(false);
   fxStop();
   full = false;
+  if (page === "pictures" && k !== "pictures") picFromMotion = false;
   page = k;
   $("#side").classList.remove("open");
   render(true);
   window.scrollTo(0, 0);
 }
 function render(animate = false) {
+  roomStop();
+  cancelAnimationFrame(picFrame);
+  motionStop();
   window.Forge3D?.clear();
   let p = current();
   prompting = false;
@@ -1068,6 +1079,10 @@ function render(animate = false) {
     "main",
     {
       home,
+      calendar: calendarPage,
+      motion: motionPage,
+      pictures: picturesPage,
+      room: roomPage,
       projects: projectList,
       ideas,
       script: editorPage,
@@ -1095,6 +1110,9 @@ function render(animate = false) {
       inline: "nearest",
     });
   }
+  if (page === "pictures") picturesBind();
+  if (page === "motion") motionBind();
+  if (page === "room") roomBind();
   if (page === "home") floatEmbers();
   if (page === "profile")
     $$("[data-model]").forEach((x) =>
@@ -1182,6 +1200,7 @@ function stage(i) {
     return;
   }
   p.done[i] = !p.done[i];
+  if (p.done[i]) projectAction(p);
   save();
   render();
 }
@@ -1201,8 +1220,15 @@ function runClick(a, e) {
     return toast("Сначала останови запись дубля");
   if (rec && k === "nav" && x !== "voice")
     return toast("Останови дубль перед переходом");
+  if (k.startsWith("plan")) return planAction(k, x);
+  if (k.startsWith("pic_"))
+    return picAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("mo_"))
+    return motionAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("ed_"))
+    return roomAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("pc")) return pcAction(k, x);
-  if (k.startsWith("fx")) return fxAction(k, x);
+  if (k.startsWith("fx")) return fxAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("stamp") || k === "playStamp") return brandClick(k, i);
   if (
     ["read30", "view", "analysis", "sceneEdit", "search", "locate"].includes(k)
@@ -1745,6 +1771,7 @@ document.addEventListener("change", async (e) => {
   }
   if (!file) return;
   if (el.id === "videoFile") {
+    if (cutting) return;
     resetFilm();
     mediaName = file.name;
     mediaURL = URL.createObjectURL(file);

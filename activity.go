@@ -20,9 +20,14 @@ type history struct {
 	Days    map[string]map[string]int64
 	Badges  map[string]badge
 	Account string
+	Hours   map[string][24]int64
 }
 type activityLog struct {
 	sync.Mutex
+	prefs               preferences
+	prefPath, prefError string
+	cache               cacheWatcher
+	triedIcons          map[string]bool
 	history
 	datafile                                    string
 	enabled, paused, dirty, blocked, writeError bool
@@ -37,7 +42,7 @@ type activityLog struct {
 
 func openActivity(folder string) *activityLog {
 	a := &activityLog{datafile: filepath.Join(folder, "activity.json"), stop: make(chan struct{}), done: make(chan struct{})}
-	a.history = history{map[string]appInfo{}, map[string]map[string]int64{}, map[string]badge{}, ""}
+	a.history = history{Apps: map[string]appInfo{}, Days: map[string]map[string]int64{}, Badges: map[string]badge{}}
 	b, e := os.ReadFile(a.datafile)
 	if !os.IsNotExist(e) {
 		var data history
@@ -47,7 +52,15 @@ func openActivity(folder string) *activityLog {
 			a.history = data
 		}
 	}
-	a.refresh()
+	if a.Hours == nil {
+		a.Hours = make(map[string][24]int64)
+	}
+	a.triedIcons = map[string]bool{}
+	a.prefPath = filepath.Join(folder, "preferences.json")
+	a.readPrefs()
+	if root == folder {
+		go func() { a.refresh(); a.readSteamCache() }()
+	}
 	go a.loop()
 	return a
 }
@@ -92,10 +105,14 @@ func (a *activityLog) loop() {
 			if i%10 == 0 {
 				a.save()
 			}
+			checkLocal := running && a.prefs.SteamCache && i%40 == 39
 			syncNow := running && a.apiKey != "" && i%600 == 599
 			a.Unlock()
 			if running && i%240 == 239 {
 				go a.refresh()
+			}
+			if checkLocal {
+				go a.readSteamCache()
 			}
 			if syncNow {
 				go a.syncSteam()
@@ -142,7 +159,8 @@ func (a *activityLog) sample(now time.Time, path string, age int) {
 		info.Name = "SramCramp Forge"
 		id = "app:forge"
 	}
-	if _, seen := a.Apps[id]; !seen {
+	if old, seen := a.Apps[id]; !seen || old.Icon == "" && !a.triedIcons[id] {
+		a.triedIcons[id] = true
 		info.Icon = appIcon(path)
 		a.Apps[id] = info
 	}
@@ -153,23 +171,28 @@ func (a *activityLog) sample(now time.Time, path string, age int) {
 	}
 	for ms > 0 {
 		d := from.Format(time.DateOnly)
-		next := time.Date(from.Year(), from.Month(), from.Day()+1, 0, 0, 0, 0, from.Location())
+		next := from.Add(time.Hour - time.Duration(from.Minute())*time.Minute - time.Duration(from.Second())*time.Second - time.Duration(from.Nanosecond()))
 		part := min(ms, max(int64(1), next.UnixMilli()-from.UnixMilli()))
 		if a.Days[d] == nil {
 			a.Days[d] = map[string]int64{}
 		}
 		a.Days[d][id] += part
+		hours := a.Hours[d]
+		hours[from.Hour()] += part
+		a.Hours[d] = hours
 		from = next
 		ms -= part
 	}
 	a.dirty = true
 }
 func (a *activityLog) routes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /preferences", a.preferencesRoute)
+	mux.HandleFunc("POST /steam-cache", func(w http.ResponseWriter, r *http.Request) { a.refresh(); a.readSteamCache() })
 	mux.HandleFunc("GET /activity", func(w http.ResponseWriter, r *http.Request) {
 		a.Lock()
 		defer a.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"history": a.history, "enabled": a.enabled, "paused": a.paused, "current": a.current, "blocked": a.blocked, "error": a.writeError, "games": len(a.libraries), "localID": a.localID, "connected": a.apiKey != "", "status": a.status, "syncing": a.syncing})
+		json.NewEncoder(w).Encode(map[string]any{"desktop": desktop, "prefs": a.prefs, "prefError": a.prefError, "cache": a.cache.message, "scanning": a.cache.busy.Load(), "history": a.history, "enabled": a.enabled, "paused": a.paused, "current": a.current, "blocked": a.blocked, "error": a.writeError, "games": len(a.libraries), "localID": a.localID, "connected": a.apiKey != "", "status": a.status, "syncing": a.syncing})
 	})
 	mux.HandleFunc("POST /activity", func(w http.ResponseWriter, r *http.Request) {
 		a.Lock()
@@ -193,6 +216,16 @@ func (a *activityLog) routes(mux *http.ServeMux) {
 		}
 		a.current = ""
 		a.last = time.Time{}
+		if a.prefs.Tracking != a.enabled {
+			a.prefs.Tracking = a.enabled
+			if !a.savePrefs() {
+				http.Error(w, "settings", 500)
+				return
+			}
+		}
+		if a.enabled && !a.paused && root != "" {
+			go a.readSteamCache()
+		}
 		a.save()
 	})
 	mux.HandleFunc("POST /steam", a.steamRequest)

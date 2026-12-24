@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var mediaID = regexp.MustCompile("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}[.](gif|sound)$")
+var mediaID = regexp.MustCompile("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}[.](gif|sound|glb|picture)$")
 
 func importedMedia(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/imports/")

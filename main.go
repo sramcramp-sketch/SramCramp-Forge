@@ -21,6 +21,7 @@ import (
 
 //go:embed ui/*
 var content embed.FS
+var personalSkin string
 var root string
 var recent atomic.Int64
 var track atomic.Int64
@@ -74,6 +75,9 @@ func run() error {
 	if !single() {
 		return fmt.Errorf("Студия уже открыта. Проверьте панель задач или повторите через несколько секунд.")
 	}
+	if err := upgradeSnapshot(root); err != nil {
+		return fmt.Errorf("Не удалось создать копию перед обновлением. Данные не изменены. %w", err)
+	}
 	ln, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {
 		return e
@@ -84,7 +88,11 @@ func run() error {
 	mux := http.NewServeMux()
 	assets, _ := fs.Sub(content, "ui")
 	mux.Handle("/", http.FileServer(http.FS(assets)))
+	mux.HandleFunc("GET /skin", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(personalSkin)) })
 	mux.HandleFunc("/state", state)
+	movie := &movieWriter{dir: filepath.Join(root, "Exports")}
+	mux.HandleFunc("POST /movie", movie.handle)
+	defer movie.clean()
 	activity := openActivity(root)
 	activity.routes(mux)
 	defer activity.close()

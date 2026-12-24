@@ -50,6 +50,7 @@ func launch(url string) error {
 		return missing
 	}
 	hw := uintptr(view.Window())
+	bindFullScreen(view, hw)
 	var dark uint32 = 1
 	syscall.NewLazyDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(hw, 20, uintptr(unsafe.Pointer(&dark)), 4)
 	// Keep the native window alive until pending edits have reached disk.

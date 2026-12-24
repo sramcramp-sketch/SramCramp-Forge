@@ -1,9 +1,14 @@
 {
-  "name": "forge-assets", "private": true,
+  "name": "forge-assets",
+  "private": true,
   "scripts": {
-    "build": "esbuild stage.js --bundle --minify --outfile=../../ui/stage.js && esbuild zip.js --bundle --minify --outfile=../../ui/zip.js && esbuild node_modules/gifenc/src/index.js --bundle --minify --global-name=forgeGIF --outfile=../../ui/gifenc.js"
+    "build": "esbuild stage.js --bundle --minify --outfile=../../ui/stage.js && esbuild zip.js --bundle --minify --outfile=../../ui/zip.js && esbuild node_modules/gifenc/src/index.js --bundle --minify --global-name=forgeGIF --outfile=../../ui/gifenc.js && esbuild render.js --bundle --minify --outfile=../../ui/render3.js"
   },
   "dependencies": {
-    "esbuild":"0.25.10", "gifenc":"1.0.3", "three":"0.180.0", "fflate":"0.8.2", "@ozymandiasthegreat/vad":"2.0.7"
+    "esbuild": "0.25.10",
+    "gifenc": "1.0.3",
+    "three": "0.180.0",
+    "fflate": "0.8.2",
+    "@ozymandiasthegreat/vad": "2.0.7"
   }
 }

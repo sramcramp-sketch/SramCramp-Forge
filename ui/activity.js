@@ -69,7 +69,7 @@ function pcBadges(wins) {
     empty(
       pc.connected
         ? "За период нет загруженных достижений."
-        : "Подключи Steam для загрузки достижений.",
+        : "В кэше Steam пока нет достижений за этот период.",
     )
   );
 }
@@ -131,12 +131,12 @@ function pcIndicator() {
   return `<i class="dot ${pc.enabled && !pc.paused ? "green" : ""}"></i> ${mode}`;
 }
 function pcControls() {
-  return `<section class="box pcHead"><div class="between"><div><div class="label">${pcIndicator()}</div><h2>${pc.enabled && !pc.paused ? esc(pc.history.Apps[pc.current]?.Name || "Ожидаю ввод") : "Экранное время"}</h2></div><div class="wrap">${pc.enabled && !pc.paused ? B("pcMode:pause", "Пауза", "pause") : B("pcMode:on", pc.paused ? "Продолжить" : "Включить учёт", "play", "primary")}${pc.enabled ? B("pcMode:off", "Остановить", "stop") : ""}${B("pcSteam", pc.connected ? "Steam подключён" : "Подключить Steam", "pad")}</div></div>
- <small>Только активное окно. Через 10 секунд без ввода счёт останавливается. Можно свернуть Forge. После закрытия учёт выключится.</small>
+  return `<section class="box pcHead"><div class="between"><div><div class="label">${pcIndicator()}</div><h2>${pc.enabled && !pc.paused ? esc(pc.history.Apps[pc.current]?.Name || "Ожидаю ввод") : "Экранное время"}</h2></div><div class="wrap">${pc.enabled && !pc.paused ? B("pcMode:pause", "Пауза", "pause") : B("pcMode:on", pc.paused ? "Продолжить" : "Включить учёт", "play", "primary")}${pc.enabled ? B("pcMode:off", "Остановить", "stop") : ""}${B("pcSteam", pc.connected ? "Steam подключён" : "Steam Web API", "pad")}</div></div>
+ <small>Только активное окно. Через 10 секунд без ввода счёт останавливается. Можно свернуть Forge. После выхода учёт остановится до следующего запуска.</small>
  <div class="between"><small>Найдено в библиотеках Steam · ${pc.games || 0} ${esc(pc.syncing ? " · Обновляю достижения…" : pc.status ? " · " + pc.status : "")}</small>${pc.connected ? B("pcSync", "Обновить", "down", "mini ghost") : ""}</div>${pc.blocked || pc.error ? '<p class="accent">Ошибка файла activity.json. Проверь папку данных. История может не сохраниться.</p>' : ""}</section>`;
 }
 function activityPage() {
-  return `<div id="pcControls">${pcControls()}</div><div class="wrap">${pcPeriods.map((t, i) => B("pcRange:" + i, t, "", pcRange === i ? "on" : "")).join("")}</div><div id="pcReport" class="stack">${pcReport()}</div>`;
+  return `<div id="pcControls">${pcControls()}</div><div id="pcPrefs">${pcPrefsView()}</div><div class="wrap">${pcPeriods.map((t, i) => B("pcRange:" + i, t, "", pcRange === i ? "on" : "")).join("")}</div><div id="pcReport" class="stack">${pcReport()}</div>`;
 }
 async function refreshPC() {
   const seq = ++pcSeq;
@@ -148,6 +148,12 @@ async function refreshPC() {
     pc = data;
     if (!db) return;
     html("#pcLive", pcIndicator());
+    if ($("#pcPrefs") && !document.activeElement?.closest("#pcPrefs"))
+      html("#pcPrefs", pcPrefsView());
+    if ($("#planGrid") && !document.activeElement?.closest("#planGrid"))
+      html("#planGrid", planGrid());
+    if ($("#dayLog") && !document.activeElement?.closest("#dayLog"))
+      html("#dayLog", hourBars(planDay) + pcDay(planDay));
     if (page === "activity" && !$("#pop").open) {
       if (!document.activeElement?.closest("#pcControls"))
         html("#pcControls", pcControls());
@@ -185,6 +191,22 @@ async function pcPost(path, body) {
 function pcAction(k, x) {
   let [start, end] = periodDates(pcAnchor, pcRange);
   switch (k) {
+    case "pcStartup":
+    case "pcLocal":
+    case "pcCache":
+      return pcPost(
+        k === "pcCache"
+          ? "steam-cache"
+          : "preferences?option=" +
+              (k === "pcLocal" ? "steam" : "startup") +
+              "&enabled=" +
+              x,
+        {},
+      )
+        .then(() => {
+          if (page === "settings") render();
+        })
+        .catch((e) => toast(e.message));
     case "pcMode":
       return pcPost("activity?mode=" + x, {}).catch((e) => toast(e.message));
     case "pcRange":
@@ -241,7 +263,7 @@ function pcAction(k, x) {
     case "pcSteam":
       return modal(
         "Достижения Steam",
-        `<p>Время игр считается локально без ключа. Для достижений Forge отправит в Steam твой SteamID64, ключ и AppID замеченных игр.</p><small>Обновление каждые 5 минут при активном учёте и по кнопке. Ключ хранится в памяти до отключения или выхода. Даты и названия наград остаются на ПК.</small>${field("SteamID64", "steamId", pc.history.Account || pc.localID, 'maxlength="17" inputmode="numeric"')}${field("Личный Steam Web API Key", "steamKey", "", 'type="password" maxlength="32"')}<a class="plain" target="_blank" rel="noreferrer" href="https://steamcommunity.com/dev/apikey">Получить ключ в Steam ↗</a><small id="steamMessage">${esc(pc.status)}</small><div class="wrap">${B("pcConnect", "Подключить и обновить", "check", "primary")}${pc.connected ? B("pcDisconnect", "Отключить", "x") : ""}</div>`,
+        `<p>Автоматический импорт читает доступные локальные достижения без ключа. При дополнительном подключении Web API Forge отправит в Steam твой SteamID64, ключ и AppID замеченных игр.</p><small>Обновление каждые 5 минут при активном учёте и по кнопке. Ключ хранится в памяти до отключения или выхода. Даты и названия наград остаются на ПК.</small>${field("SteamID64", "steamId", pc.history.Account || pc.localID, 'maxlength="17" inputmode="numeric"')}${field("Личный Steam Web API Key", "steamKey", "", 'type="password" maxlength="32"')}<a class="plain" target="_blank" rel="noreferrer" href="https://steamcommunity.com/dev/apikey">Получить ключ в Steam ↗</a><small id="steamMessage">${esc(pc.status)}</small><div class="wrap">${B("pcConnect", "Подключить и обновить", "check", "primary")}${pc.connected ? B("pcDisconnect", "Отключить", "x") : ""}</div>`,
       );
     case "pcSync":
       return pcPost("steam", {}).catch((e) => toast(e.message));

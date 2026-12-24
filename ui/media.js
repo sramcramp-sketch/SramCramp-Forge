@@ -484,6 +484,9 @@ function videoView(p) {
   let yes = mediaURL && p.id === videoProject;
   return (
     projectBar(p) +
+    '<div class="between"><b>Монтаж и разметка</b>' +
+    B("nav:room", "Таймлайн и зум", "target", "primary mini") +
+    "</div>" +
     '<div class="cols"><div class="stack"><div class="box stack"><div class="between"><h2>Просмотр материала</h2>' +
     B("video", "Открыть файл", "folder", "mini") +
     '</div><input hidden type="file" id="videoFile" accept="video/*,.mkv">' +
@@ -563,6 +566,15 @@ function crop(canvas, media, ratio = 0.5) {
     W = media.videoWidth || media.naturalWidth,
     H = media.videoHeight || media.naturalHeight;
   if (!W || !H) return;
+  g.save();
+  if (media.videoWidth)
+    edTransform(
+      g,
+      canvas.width,
+      canvas.height,
+      current().fx || [],
+      media.currentTime,
+    );
   const scale = Math.max(canvas.width / W, canvas.height / H);
   g.drawImage(
     media,
@@ -571,6 +583,7 @@ function crop(canvas, media, ratio = 0.5) {
     W * scale,
     H * scale,
   );
+  g.restore();
 }
 let stopAt = Infinity,
   playHead = 0;
@@ -694,6 +707,10 @@ async function shortVideo() {
       "SC-Short-" + Date.now() + ".webm",
       new Blob(chunks, { type: "video/webm" }),
     );
+    current().clipExports = num(current().clipExports) + 1;
+    projectAction();
+    save(true);
+    award();
     toast(track ? "Клип готов" : "Клип готов без звука");
   } catch {
     toast("Экспорт прерван. Проверь формат записи и длину фрагмента.");

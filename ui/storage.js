@@ -45,10 +45,16 @@ function validDB(x) {
       !list(
         p.fx,
         (f) =>
-          ["sounds", "gifs"].includes(f.type) &&
+          ["sounds", "gifs", "motion", "zoom"].includes(f.type) &&
           Number.isInteger(f.i) &&
           f.i >= 0 &&
-          f.i < 24 &&
+          (f.type !== "zoom" ||
+            ([f.x, f.rise, f.fall, f.scale].every(nonneg) &&
+              f.scale >= 1 &&
+              f.scale <= 8)) &&
+          (f.x == null || (nonneg(f.x) && f.x <= 100)) &&
+          f.i < (f.type === "sounds" ? samples.length : reactions.length) &&
+          (f.type !== "motion" || validMotion(f.design)) &&
           typeof f.file === "string" &&
           (!f.mine || uuid(f.mine)) &&
           [f.duration, f.at, f.y, f.size, f.volume].every(nonneg) &&
@@ -60,6 +66,9 @@ function validDB(x) {
       return false;
     if (
       !uuid(p.id) ||
+      (p.deadline && !dt(p.deadline)) ||
+      (p.sourceVolume != null &&
+        (!nonneg(p.sourceVolume) || p.sourceVolume > 100)) ||
       !dt(p.start) ||
       typeof p.title !== "string" ||
       !nonneg(p.goal) ||
@@ -137,6 +146,41 @@ function validDB(x) {
       )
     )
       return false;
+    if (
+      x?.customArt &&
+      !Object.entries(x.customArt).every(
+        ([k, v]) =>
+          uuid(k) &&
+          typeof v.name === "string" &&
+          ["picture", "glb"].includes(v.kind) &&
+          ["model/gltf-binary", "image/png", "image/webp"].includes(v.mime) &&
+          /^data:image\/(webp|png)\x3bbase64,[a-zA-Z0-9+/=]+$/.test(v.preview),
+      )
+    )
+      return false;
+    if (
+      x?.ownSkin &&
+      !/^data:image\/(webp|png)\x3bbase64,[a-zA-Z0-9+/=]+$/.test(x.ownSkin)
+    )
+      return false;
+    if (x?.artFav && !list(x.artFav, (s) => typeof s === "string"))
+      return false;
+    if (
+      x?.stills &&
+      !Object.entries(x.stills).every(
+        ([k, v]) =>
+          k.startsWith("photo_") &&
+          uuid(k.slice(6)) &&
+          typeof v.name === "string" &&
+          ["image/png", "image/webp", "image/jpeg"].includes(v.mime),
+      )
+    )
+      return false;
+    if (
+      x?.picFav &&
+      !list(x.picFav, (k) => typeof k === "string" && /^[a-z0-9_-]+$/i.test(k))
+    )
+      return false;
     if (x?.fxFav && !list(x.fxFav, (s) => typeof s === "string")) return false;
     if (x?.fxUses && !Object.values(x.fxUses).every(nonneg)) return false;
     if (
@@ -192,6 +236,18 @@ function validDB(x) {
       !x.daily ||
       !x.unlocked ||
       !Object.keys(x.daily).every(dt) ||
+      !Object.values(x.daily).every(
+        (a) =>
+          a &&
+          (!a.note || typeof a.note === "string") &&
+          (!a.tasks ||
+            list(
+              a.tasks,
+              (t) => typeof t.name === "string" && typeof t.done === "boolean",
+            )) &&
+          (!a.projectIDs || list(a.projectIDs, uuid)),
+      ) ||
+      (x.motionLibrary && !list(x.motionLibrary, validMotion)) ||
       !Object.keys(x.unlocked).every((k) => /^\d+$/.test(k) && !!trophies[+k])
     )
       return false;

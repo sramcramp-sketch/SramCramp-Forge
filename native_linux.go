@@ -11,6 +11,7 @@ func focus() string           { return "studio" }
 
 const desktop = false
 
-func foreground() (string, int)   { return "", -1 }
-func appIcon(string) string       { return "" }
-func steamHome() (string, string) { return "", "" }
+func foreground() (string, int)         { return "", -1 }
+func appIcon(string) string             { return "" }
+func steamHome() (string, string)       { return "", "" }
+func configureStartup(bool, bool) error { return nil }
