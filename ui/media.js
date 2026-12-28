@@ -159,10 +159,19 @@ async function take() {
   busyAudio = true;
   let m;
   try {
+    const actor = page === "actor" ? mo : null;
+    if (actor) {
+      stopAudition();
+      moPlaying = false;
+    }
     let p = current(),
       s = p.scenes[activeScene];
     m = await openMic();
-    if (page !== "voice" || p !== current() || p.scenes[activeScene] !== s) {
+    if (
+      (actor ? page !== "actor" || actor !== mo : page !== "voice") ||
+      p !== current() ||
+      p.scenes[activeScene] !== s
+    ) {
       endMic(m);
       return;
     }
@@ -171,11 +180,12 @@ async function take() {
         audioBitsPerSecond: 160000,
       }),
       chunks = [];
-    let a = { p, s, t: Date.now(), meter: m, recorder };
+    let a = { p, s, t: Date.now(), meter: m, recorder, actor };
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
     };
     recorder.onstop = async () => {
+      clearTimeout(a.limit);
       busyAudio = true;
       let sec = (Date.now() - a.t) / 1000;
       rec = null;
@@ -215,8 +225,8 @@ async function take() {
         sec,
         time: a.t,
         scene: s.id,
-        title: s.title,
-        text: s.text,
+        title: actor ? "Персонаж · " + s.title : s.title,
+        text: actor ? actor.actor.caption : s.text,
         peak: m.peak,
         clip: m.clipped,
         speech: m.vad ? m.talk : null,
@@ -228,6 +238,13 @@ async function take() {
       p.takes.push(t);
       ledger().voice += sec;
       save(true);
+      if (actor && mo === actor && page === "actor" && !failed) {
+        try {
+          await castVoice("mic_" + id, t.title + " · " + local(t.time));
+        } catch (e) {
+          toast(e.message);
+        }
+      }
       busyAudio = false;
       award();
       render();
@@ -239,6 +256,10 @@ async function take() {
     };
     recorder.start(500);
     rec = a;
+    if (actor)
+      a.limit = setTimeout(() => {
+        if (rec === a) stopTake();
+      }, 89800);
     m.stream.getTracks()[0].onended = () => {
       if (rec === a) stopTake();
     };
@@ -304,6 +325,7 @@ function takeCard(t) {
     I("dl") +
     " WebM</a>" +
     B("wav:" + t.id, "WAV", "", "mini") +
+    B("cast_take:" + t.id, "В персонажа", "people", "mini") +
     B("pitch:" + t.id, "Подача", "wave", "mini") +
     "</div></div>" +
     (t.missing && !fallbackAudio[t.id]

@@ -257,8 +257,13 @@ function palette() {
   el.oninput = () => {
     let q = el.value.trim().toLowerCase(),
       out = [];
+    for (const k of [...new Set(deskPast.slice().reverse())]
+      .filter((k) => k !== page)
+      .slice(0, 4))
+      out.push(["nav:" + k, tabs[k][0], tabs[k][1], "Недавно"]);
     for (let [k, [t, i]] of Object.entries(tabs))
-      out.push(["nav:" + k, t, i, "Раздел"]);
+      if (!out.some((x) => x[0] === "nav:" + k))
+        out.push(["nav:" + k, t, i, "Раздел"]);
     for (let p of projects()) {
       out.push(["open:" + p.id, p.title, "folder", "Сценарий"]);
       if (q.length > 1)
@@ -294,7 +299,22 @@ function palette() {
   el.oninput();
   el.focus();
   el.onkeydown = (e) => {
-    if (e.key === "Enter") $("#matches button")?.click();
+    const items = $$("#matches button");
+    if (["ArrowDown", "ArrowUp"].includes(e.key) && items.length) {
+      e.preventDefault();
+      const last = items.findIndex((b) => b.classList.contains("on"));
+      items.forEach((b) => b.classList.remove("on"));
+      const target =
+        items[
+          (last +
+            (e.key === "ArrowUp" ? (last < 0 ? 0 : -1) : 1) +
+            items.length) %
+            items.length
+        ];
+      target.classList.add("on");
+      target.scrollIntoView({ block: "nearest" });
+    }
+    if (e.key === "Enter") ($("#matches button.on") || items[0])?.click();
   };
 }
 document.addEventListener("keydown", (e) => {

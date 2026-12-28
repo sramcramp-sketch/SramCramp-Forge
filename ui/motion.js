@@ -201,6 +201,7 @@ function validMotion(m) {
 async function ensureObj(id) {
   if (!id) return [];
   if (ForgeObjects.has(id)) return ForgeObjects.ensure(id);
+  if (id === "forge_anvil") return ForgeObjects.ensure(id);
   if (id === "skin") {
     if (!moSkinRead) {
       const response = await fetch("skin");
@@ -277,7 +278,9 @@ function drawMotion(g, w, h, m, t, duration) {
     g.scale(end, end);
     g.translate(-w / 2, -h / 2);
   }
-  movingPlate(g, w, h, m, t, phase);
+  const performancePose = m.actor ? castFrame(m, t) : null;
+  if (performancePose) actorSet(g, w, h, m, t);
+  else movingPlate(g, w, h, m, t, phase);
   if (m.track) {
     for (const c of m.track.nodes)
       if (c.flash)
@@ -350,6 +353,11 @@ function drawMotion(g, w, h, m, t, duration) {
       pitch,
       roll,
     ));
+    if (performancePose) {
+      pitch += performancePose.camera;
+      y += scale * 0.05 * performancePose.bump;
+      roll += performancePose.bump * 0.16 * Math.sin(performancePose.age * 37);
+    }
     const image = ForgeObjects.render(
       m.obj,
       s,
@@ -359,6 +367,7 @@ function drawMotion(g, w, h, m, t, duration) {
       m.pose,
       side > 700 ? 1024 : side > 360 ? 640 : 384,
       skin && m.hand ? gripControl(m, phase) : null,
+      performancePose,
     );
     if (image) {
       g.save();
@@ -366,10 +375,16 @@ function drawMotion(g, w, h, m, t, duration) {
       const factor =
         m.entry === 9 ? 1 : Math.max(0.001, e + 0.1 * Math.sin(u * Math.PI));
       g.scale(factor, factor);
+      if (performancePose && m.actor.set) {
+        g.shadowColor = "#07041599";
+        g.shadowBlur = 0.022 * scale;
+        g.shadowOffsetY = 0.018 * scale;
+      }
       renderAccent(g, image, side, q, m);
       g.restore();
     }
   }
+  if (performancePose) actorOverlay(g, w, h, m, t, performancePose);
   if (m.dust) renderDust(g, w, h, m.dust, t);
   if (!m.title && !m.subtitle) {
     g.restore();
@@ -769,6 +784,10 @@ function motionPage(p) {
  <div class="moRight">${moInspector()}</div></section><input type="file" id="moHandFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" id="moFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
 }
 function motionStop() {
+  if (page === "actor" && castOnce && auditionNodes.length) {
+    moPlaying = false;
+    castOnce = false;
+  }
   cancelRecording();
   stopAudition();
   cancelAnimationFrame(moFrame);
@@ -782,6 +801,11 @@ function moRestart() {
   html('[data-a="mo_play"]', I("pause"));
 }
 function moRemember() {
+  if (moProject === "actor:" + current().id && mo.actor) {
+    current().actorDraft = structuredClone(mo);
+    save();
+    return;
+  }
   if (moProject === "goals:" + current().id) {
     saveGoal();
     return;
@@ -878,7 +902,7 @@ function moBindInputs() {
 
     mo[key] =
       typeof moDefaults[key] === "number" ||
-      ["power", "burst", "curve"].includes(key) ||
+      ["power", "burst", "curve", "gain"].includes(key) ||
       key.startsWith("grip")
         ? +e.target.value
         : e.target.value;
@@ -929,9 +953,10 @@ function motionBind() {
   const c = $("#moCanvas"),
     g = c.getContext("2d"),
     token = ++moListToken;
-  [c.width, c.height] = moDims(mo);
+  [c.width, c.height] = moDims(mo, page === "actor" ? 960 : 1280);
   moStart = performance.now() - moTime * 1000;
   if (page === "goals") goalBind(c);
+  else if (page === "actor") castBind(c);
   else {
     $("#moCatalog").onchange = (e) => {
       moCatalog = e.target.value;
@@ -946,9 +971,10 @@ function motionBind() {
   }
   $("#moScrub").oninput = (e) => {
     pausePose(+e.target.value);
+    if (page === "actor") castRefreshPanel();
     html('[data-a="mo_play"]', I("play"));
   };
-  if (page !== "goals") {
+  if (page === "motion") {
     $("#moHandFile").onchange = (e) =>
       moImport(e.target.files[0], false, false, true).catch((e) =>
         toast(e.message),
@@ -981,7 +1007,19 @@ function motionBind() {
   function run(now) {
     if (!c.isConnected) return;
     if (rotationTake && sampleRotation(now)) return;
-    if (moPlaying) moTime = ((now - moStart) / 1000) % sceneLength(mo);
+    if (page === "actor" && rec?.actor === mo) {
+      moTime = Math.min(90, (Date.now() - rec.t) / 1000);
+      if (moTime >= 89.8) stopTake();
+    } else if (
+      moPlaying &&
+      page === "actor" &&
+      castOnce &&
+      (now - moStart) / 1000 >= sceneLength(mo)
+    ) {
+      pausePose(sceneLength(mo));
+      castOnce = false;
+    } else if (moPlaying)
+      moTime = (Math.max(0, now - moStart) / 1000) % sceneLength(mo);
     const key =
       moTime +
       " " +
@@ -990,7 +1028,11 @@ function motionBind() {
       artPixels.size +
       [...customMedia.values()].filter((x) => x.loop).length +
       eventImages(mo).filter((k) => ForgeObjects.has(k)).length;
-    if (now - last > 30 && !document.hidden && key !== previous) {
+    if (
+      now - last > (page === "actor" ? 40 : 30) &&
+      !document.hidden &&
+      key !== previous
+    ) {
       previous = key;
       last = now;
       g.clearRect(0, 0, c.width, c.height);
@@ -1016,6 +1058,7 @@ function motionBind() {
       }
       if (page === "goals") goalFrame(g, c);
       $("#moScrub").value = moTime;
+      if (page === "actor") castTick();
       if ($("#keyRail i"))
         $("#keyRail i").style.left = (100 * moTime) / sceneLength(mo) + "%";
       fill("#moClock", moTime.toFixed(2) + " / " + sceneLength(mo) + " с");
@@ -1025,6 +1068,8 @@ function motionBind() {
   moFrame = requestAnimationFrame(run);
   if (page === "goals") return;
   c.onpointerdown = (e) => {
+    if (page === "actor" && rec) return;
+    if (page === "actor") castCheckpoint();
     if (armedScene === mo || rotationTake) return beginRecording(c, e);
     pausePose(moTime);
     if (drawing && mo.dust) return drawTrail(c, e);
@@ -1222,11 +1267,18 @@ async function motionAction(k, x) {
       moPane = +x;
       return moUpdate(false);
     case "mo_play":
+      if (page === "actor" && moPlaying) {
+        pausePose(moTime);
+        return castRefreshPanel();
+      }
+      if (page === "actor" && !moPlaying)
+        return castPlay(moTime >= sceneLength(mo) - 0.02 ? 0 : moTime);
       stopAudition();
       moPlaying = !moPlaying;
       moStart = performance.now() - moTime * 1000;
       return html('[data-a="mo_play"]', I(moPlaying ? "pause" : "play"));
     case "mo_again":
+      if (page === "actor") return castPlay();
       return moRestart();
     case "mo_bg":
       moBg = (moBg + 1) % 3;
@@ -1302,9 +1354,23 @@ async function motionAction(k, x) {
       );
     case "mo_drop":
       db.motionLibrary.splice(+x, 1);
+      if (page === "actor") {
+        save();
+        return castAction("cast_saved");
+      }
       save();
       return motionAction("mo_saved");
     case "mo_load":
+      if (db.motionLibrary[+x].actor) {
+        castInit(db.motionLibrary[+x]);
+        closePop();
+        moRemember();
+        return nav("actor");
+      }
+      if (page === "actor" && !db.motionLibrary[+x].track?.route) {
+        closePop();
+        return openDesign(structuredClone(db.motionLibrary[+x]));
+      }
       if (db.motionLibrary[+x].track?.route || page === "goals")
         return goalLoad(+x);
       mo = structuredClone(db.motionLibrary[+x]);
@@ -1356,7 +1422,7 @@ async function motionAction(k, x) {
       return modal(
         "Сохранить вставку",
         (page === "goals" ? glExportPanel() : "") +
-          `<p>Звук добавляется при экспорте видео через таймлайн. Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
+          `<p>${mo.actor ? "MOV включает выбранную реплику. GIF и кадры без звука." : "Звук добавляется при экспорте видео через таймлайн."} Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
       );
     case "mo_cancel":
       moCancel = true;
@@ -1430,12 +1496,14 @@ async function moDownload(type) {
         (m.sky ? sceneSkies[m.sky] : moRow(m.obj)[0]),
     );
   const time = moTime;
+  stopAudition();
   moSaving = true;
   moCancel = false;
   moPlaying = false;
   html('[data-a="mo_play"]', I("play"));
   try {
     await ensureScene(m);
+    const pcm = mov && m.actor?.voice ? await castPCM(m, frames, fps) : null;
     await document.fonts.ready;
     let bytes = 0;
     for (let j = 0; j < frames; j++) {
@@ -1484,7 +1552,7 @@ async function moDownload(type) {
       fill("#moProgress", `Кадр ${j + 1} из ${frames} · ${fps} к/с`);
       if (j % 2 === 0) await new Promise((r) => setTimeout(r, 0));
     }
-    if (mov) download(name + ".mov", mov.finish());
+    if (mov) download(name + ".mov", mov.finish(pcm));
     else if (gif) {
       gif.finish();
       download(name + ".gif", gif.bytes(), "image/gif");

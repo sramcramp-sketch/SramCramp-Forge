@@ -7,6 +7,21 @@ const pursuits = [
   ["Обложка", "image", "cover", "Подготовить обложку"],
 ];
 function applyLook() {
+  document.body.dataset.accent = ["iris", "ice", "mint"].includes(db.tintUI)
+    ? db.tintUI
+    : "rose";
+  for (const el of $$("[data-a^='accentUI:']"))
+    el.setAttribute(
+      "aria-pressed",
+      String(el.dataset.a === "accentUI:" + document.body.dataset.accent),
+    );
+  document.body.dataset.density =
+    db.density === "compact" ? "compact" : "regular";
+  for (const el of $$("[data-a^='density:']"))
+    el.classList.toggle(
+      "on",
+      el.dataset.a === "density:" + document.body.dataset.density,
+    );
   document.body.classList.toggle("nocturne", db.theme !== "classic");
   for (const b of $$("[data-a^='look:']"))
     b.setAttribute(
@@ -30,7 +45,19 @@ function chooseLook() {
   <b>${i ? "Классика" : "NOCTURNE"}</b>${I("check")}</button>`,
       )
       .join("") +
-    "</div></section>"
+    `</div><div class="accentSet"><b>Акцент NOCTURNE</b><div class="tools">${[
+      ["rose", "Малина"],
+      ["iris", "Ирис"],
+      ["ice", "Лёд"],
+      ["mint", "Мята"],
+    ]
+      .map(
+        ([key, title]) =>
+          `<button class="mini" data-a="accentUI:${key}" aria-pressed="${key === (db.tintUI || "rose")}"><i></i>${title}</button>`,
+      )
+      .join(
+        "",
+      )}</div></div><div class="between"><b>Плотность интерфейса</b><div class="tools">${B("density:regular", "Обычная", "", "mini " + (db.density !== "compact" ? "on" : ""))}${B("density:compact", "Компактная", "", "mini " + (db.density === "compact" ? "on" : ""))}</div></div><small>Нажми название раздела вверху, чтобы быстро сменить инструмент или ролик.</small></section>`
   );
 }
 function workMode(s) {

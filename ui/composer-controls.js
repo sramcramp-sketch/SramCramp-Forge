@@ -197,6 +197,7 @@ function setCx(path, v) {
     key = keys.pop(),
     o = keys.reduce((a, k) => a[k], mo);
   o[key] = v;
+  if (path === "actor.back") mo.actor.set = 8;
   if (path === "gif" && v) mo.photo = "";
   moRemember();
 }

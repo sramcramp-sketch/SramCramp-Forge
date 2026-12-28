@@ -723,6 +723,10 @@ async function roomAction(k, x) {
       fxSearch = "";
       return nav("sounds");
     case "ed_design":
+      if (f.design.actor) {
+        castInit(f.design, f);
+        return nav("actor");
+      }
       if (f.design.track?.route) return startGoals(f);
       moEditing = f;
       mo = structuredClone(f.design);

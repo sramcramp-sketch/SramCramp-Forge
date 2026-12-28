@@ -101,10 +101,121 @@ function skinModel(map) {
   const grip = new T.Group();
   grip.position.set(0, -10, 0.7);
   armR.add(grip);
+  // Keep the performance in a local coordinate system, independent of the camera.
+  const stage = new T.Group();
+  stage.add(group);
+  const mouth = new T.Mesh(new T.BoxGeometry(1,1,.09),new T.MeshBasicMaterial({color:0x321427}));
+  const lip = new T.Mesh(new T.BoxGeometry(.74,.26,.1),new T.MeshBasicMaterial({color:0xf56986}));
+  lip.position.set(0,-.25,.04);
+  mouth.add(lip);
+  head.add(mouth);
+  function speak(t,a){
+    const {energy:e,beat,posture,mood,force,look}=a;
+    const pulse=.5+.5*Math.sin(5.1*t+.4*Math.sin(3*t));
+    const emphasis=force*(.18+.82*beat), lift=emphasis*(.52+.48*pulse);
+    const sway=Math.sin(t*2.7)*.055;
+    group.position.y=.016*Math.cos(t*3)+.025*beat;
+    head.rotation.set(.08*beat+.045*Math.cos(3*t),look+sway,.035*Math.sin(t*3.1));
+    armR.rotation.set(-.35-lift*1.12,-.2,-.18-lift*.39);
+    armL.rotation.set(-.26-(emphasis-lift)*1.28,.13,.19+.23*emphasis);
+    legR.rotation.x=.09;
+    legL.rotation.x=-.1;
+    if(mood===1){ // protest
+      head.rotation.x+=.23*emphasis;head.rotation.y+=.21*Math.sin(t*11)*emphasis;
+      armR.rotation.set(-1.6-.81*lift,0,-.35);
+      armL.rotation.set(-.7-1.23*(emphasis-lift),0,.46+.46*lift);
+      group.position.y+=.044*lift;
+    }else if(mood===2){ // disbelief
+      head.rotation.x-=.31;head.rotation.z=.14;
+      armR.rotation.z=-1.38-.63*lift;
+      armL.rotation.z=1.38+.63*lift;
+    }else if(mood===3){ // point
+      armL.rotation.set(-.3-.26*lift,0,1.56+.11*lift);
+      head.rotation.y+=.48+.12*Math.sin(3*t);
+    }else if(mood===4){ // aside
+      head.rotation.z=-.22;head.rotation.x=.14;
+      armR.rotation.set(-1.92,-.39,-.07);
+      armL.rotation.set(-.24-.3*lift,0,.08);
+    }else if(mood===5){ // laugh
+      head.rotation.x=-.26+.26*Math.sin(t*14)*emphasis;
+      armR.rotation.set(-.95,-.75,.11);
+      armL.rotation.set(-.88,.75,-.11);
+      group.position.y+=.04*emphasis*Math.abs(Math.sin(t*7));
+    }else if(mood===6){ // facepalm
+      head.rotation.x=.28+.13*lift;
+      armR.rotation.set(-1.99,-.48,.08);
+      armL.rotation.set(-.08,0,.17);
+    }else if(mood===7){ // celebrate
+      armR.rotation.set(-.23,0,-2.36-.34*lift);
+      armL.rotation.set(-.25,0,2.4+.24*lift);
+      head.rotation.x=-.17;
+      group.position.y+=.07*lift;
+    }
+    const seated=posture===1||posture===2;
+    if(seated){
+      legR.rotation.x=-1.49+.08*Math.sin(t*2);
+      legL.rotation.x=-1.48;
+      legR.rotation.y=-.19;legL.rotation.y=.19;
+      group.position.y-=.245;
+      group.rotation.x=posture===2?-.46:.05;
+      head.rotation.x-=group.rotation.x*.74;
+    }
+    if(posture===3||posture===4){
+      const sign=posture===3?1:-1;
+      group.rotation.z=sign*(1.55+.025*Math.sin(t*2));
+      head.rotation.z-=sign*.33;
+      const support=sign>0?armR:armL;
+      support.rotation.set(-2.6,-sign*.38,-sign*.17);
+      legR.rotation.x=-.42;legL.rotation.x=-.03;
+    }
+    if(posture===5){
+      group.position.y+=.074*Math.sin(2.6*t);
+      legR.rotation.x=-.78; legL.rotation.x=.38;
+      group.rotation.z=.18*Math.sin(t*1.4);
+    }
+    if(posture===6){
+      group.scale.setScalar(.085);
+      group.position.y=-.49+.018*beat;
+      legR.visible=legL.visible=false;
+    }
+    if(posture===7) {
+      // Supine. Orbiting the stage through +90° exposes the front from above.
+      group.rotation.x=-Math.PI*.5;
+      legR.rotation.x=-.07; legL.rotation.x=.02;
+      armL.rotation.z+=.25;armR.rotation.z-=.25;
+    }
+    if(posture===8){
+      armR.rotation.x=-1.52+.09*beat; armL.rotation.x=-1.48;
+      legR.rotation.x=-1.18;legL.rotation.x=-1.29;
+      group.rotation.x=.54;
+      head.rotation.x-=.4;
+      group.position.y=-.21;
+    }
+    if(posture===9){
+      group.rotation.x=-Math.PI*.5;
+      group.rotation.z=.52;
+      legR.rotation.x=-.67;
+      head.rotation.z=-.29;
+    }
+    for (const [arm,i] of [[armR,0],[armL,2]]) {
+      const manual=a.manual;
+      arm.rotation.x=arm.rotation.x*(1-manual)-a.arms[i]*manual;
+      arm.rotation.z=arm.rotation.z*(1-manual)+a.arms[i+1]*manual;
+      arm.rotation.y*=1-manual;
+    }
+    mouth.visible=a.face;
+    mouth.position.set(0,a.mouthY,4.57);
+    mouth.scale.set(1.48+.68*e,.16+1.23*e,1);
+    lip.visible=e>.12;
+  }
   return {
-    node: group,
+    node: stage,
     grip,
-    animate(t, pose) {
+    animate(t, pose,actor) {
+      group.rotation.set(0,0,0);
+      armR.position.set(-6,8,0);armL.position.set(6,8,0);
+      legR.rotation.y=legL.rotation.y=0;
+      mouth.visible=false;
       const walk = pose === 1 || pose === 7,
         hold = pose === 2,
         face = pose === 3,
@@ -257,6 +368,35 @@ function skinModel(map) {
         armR.rotation.set(-1.92 * s, -0.55 * s, -0.12);
         head.rotation.set(0.49 * s, -0.14, -0.16 * s);
       }
+      stage.position.set(0,0,0);
+      if(actor){
+        const bones=[group,legR,legL,head,armR,armL];
+        const from=actor.mix<1 ? { ...actor,...actor.from } : null;
+        let before;
+        if(from){
+          speak(t,from);
+          before=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone(),b.visible]);
+          group.rotation.set(0,0,0);
+          group.scale.setScalar(.053);
+          legR.rotation.y=legL.rotation.y=0;
+          legR.visible=legL.visible=true;
+        }
+        speak(t,actor);
+        if(before)bones.forEach((b,i)=>{
+          const [p,q,s,v]=before[i];
+          b.position.lerp(p,1-actor.mix); b.quaternion.slerp(q,1-actor.mix); b.scale.lerp(s,1-actor.mix);
+          if(actor.mix<.5)b.visible=v;
+        });
+        // Move each shoulder pivot inward as the arm swings out. Otherwise
+        // the square shoulder detaches from the torso in the overhead shot.
+        for(const [arm,sign] of [[armR,-1],[armL,1]]){
+          const axis=new T.Vector3(0,-1,0).applyQuaternion(arm.quaternion);
+          const outward=Math.max(0,axis.x*sign);
+          arm.position.set(sign*(5.85-2.05*outward),7.8-1.6*Math.abs(axis.z)-outward,0);
+        }
+      }else{
+        stage.position.copy(group.position);group.position.set(0,0,0);
+      }
       grip.rotation.set(1.38, 0, 0);
     },
   };
@@ -306,6 +446,24 @@ async function flat(uri, block) {
 async function build(id, row, skin) {
   setup();
   if (id === "skin") return skinModel(await picture(skin));
+  if(id==="forge_anvil"){
+    const node=new T.Group();
+    function slab(w,h,d,x,y,color){
+      const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.65,metalness:.24}));
+      o.position.set(x,y,0);
+      node.add(o);
+    }
+    slab(1.02,.16,.7,.08,-.47,0x444455);
+    slab(.78,.13,.56,.08,-.333,0x65657a);
+    slab(.48,.44,.42,.08,-.095,0x363646);
+    slab(.83,.14,.53,.055,.15,0x595c77);
+    slab(1.33,.25,.6,.095,.34,0x575870);
+    slab(1.36,.075,.62,.095,.49,0xaaa9c3);
+    slab(.21,.17,.4,-.66,.35,0x83829c);
+    slab(.11,.11,.25,-.815,.4,0xb7b5cb);
+    slab(.22,.115,.44,.08,-.08,0xffac49);
+    return {node,animate(){}};
+  }
   let [name, category, index, at, size] = row,
     node,
     clips = [];
@@ -394,11 +552,11 @@ function ensure(id, row, skin) {
     );
   return ready.get(id);
 }
-function render(id, time, yaw, pitch, roll, pose, size = 512, held = null) {
+function render(id, time, yaw, pitch, roll, pose, size = 512, held = null, actor = null) {
   const item = objects.get(id);
   if (!item) return;
   if (renderer.domElement.width !== size) renderer.setSize(size, size, false);
-  item.animate(time, pose);
+  item.animate(time, pose, actor);
   item.node.rotation.set(pitch, yaw, roll, id.startsWith("personal_") ? "XYZ" : "YXZ");
   const prop = item.grip && pose !== 3 && held && objects.get(held.id);
   let holder;

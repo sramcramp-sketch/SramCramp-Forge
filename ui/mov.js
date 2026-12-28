@@ -58,7 +58,7 @@ class AlphaMovie {
       );
     this.frames.push(new Blob([target.subarray(0, out)]));
   }
-  finish() {
+  finish(pcm = null) {
     const raw = (...n) => Uint8Array.of(...n),
       zero = (n) => new Uint8Array(n),
       txt = (s) => new TextEncoder().encode(s),
@@ -100,7 +100,7 @@ class AlphaMovie {
       zero(10),
       matrix,
       zero(24),
-      u32(2),
+      u32(pcm ? 3 : 2),
     );
     const tkhd = full(
       "tkhd",
@@ -159,9 +159,72 @@ class AlphaMovie {
     const stbl = atom("stbl", stsd, stts, stsc, stsz, stco);
     const minf = atom("minf", vmhd, dinf, stbl);
     const mdia = atom("mdia", mdhd, handler, minf);
-    const moov = atom("moov", mvhd, atom("trak", tkhd, mdia));
+    // Optional interleaved stereo PCM, 48 kHz, one chunk after the ARGB frames.
+    const extra = [];
+    if (pcm) {
+      const samples = pcm.length / 4;
+      const audioHeader = full(
+        "tkhd",
+        7,
+        zero(8),
+        u32(2),
+        zero(4),
+        u32(count),
+        zero(12),
+        u16(256),
+        zero(2),
+        matrix,
+        zero(8),
+      );
+      const audioTime = full(
+        "mdhd",
+        0,
+        zero(8),
+        u32(48000),
+        u32(samples),
+        zero(4),
+      );
+      const soundHandler = full(
+        "hdlr",
+        0,
+        txt("mhlrsoun"),
+        zero(12),
+        raw(5),
+        txt("Voice"),
+      );
+      const sample = atom(
+        "sowt",
+        zero(6),
+        u16(1),
+        zero(8),
+        u16(2),
+        u16(16),
+        zero(4),
+        u32(48000 * 65536),
+      );
+      const table = atom(
+        "stbl",
+        full("stsd", 0, u32(1), sample),
+        full("stts", 0, u32(1), u32(samples), u32(1)),
+        full("stsc", 0, u32(1), u32(1), u32(samples), u32(1)),
+        full("stsz", 0, u32(4), u32(samples)),
+        full("stco", 0, u32(1), u32(ftyp.length + 8 + this.bytes)),
+      );
+      const info = atom("minf", full("smhd", 0, zero(4)), dinf, table);
+      extra.push(
+        atom("trak", audioHeader, atom("mdia", audioTime, soundHandler, info)),
+      );
+    }
+    const moov = atom("moov", mvhd, atom("trak", tkhd, mdia), ...extra);
     return new Blob(
-      [ftyp, u32(this.bytes + 8), txt("mdat"), ...this.frames, moov],
+      [
+        ftyp,
+        u32(this.bytes + 8 + (pcm?.length || 0)),
+        txt("mdat"),
+        ...this.frames,
+        pcm || zero(0),
+        moov,
+      ],
       { type: "video/quicktime" },
     );
   }

@@ -78,6 +78,7 @@ async function loadPicture(key) {
 async function ensureScene(m) {
   const [clips] = await Promise.all([
     ensureObj(m.obj),
+    m.actor?.prop ? ensureObj(m.actor.prop) : null,
     ...eventImages(m).map(loadEventImage),
     m.obj === "skin" && m.hand ? ensureObj(m.hand) : null,
     m.sky >= 5 && m.sky <= 6 ? loadPicture("sky" + m.sky) : null,

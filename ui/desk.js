@@ -3,7 +3,7 @@ let deskIndex = 0,
   deskGL;
 const navSections = [
   ["", ["home", "projects", "calendar"]],
-  ["Монтаж", ["room", "goals", "motion", "cut"]],
+  ["Монтаж", ["room", "actor", "goals", "motion", "cut"]],
   ["Материалы", ["vault", "pictures", "gifs", "sounds"]],
   ["Подготовка", ["ideas", "script", "lines", "session", "voice"]],
   ["Публикация", ["cover", "brand", "release"]],
@@ -33,7 +33,7 @@ function deskNav() {
     if (!entries || j === 0) return entries;
     if (j === 1) return '<div class="navtitle">' + title + "</div>" + entries;
     const opened = db.thinSide || items.includes(page) || db.navOpen?.[j];
-    return `<details data-section="${j}" ${opened ? "open" : ""}><summary>${title}</summary>${entries}</details>`;
+    return `<details data-section="${j}" ${opened ? "open" : ""}><summary>${I(["", "", "box", "pen", "clip", "graph"][j])}${title}</summary>${entries}</details>`;
   });
   return (
     parts[0] +
@@ -163,6 +163,7 @@ function home(p) {
  ${deskCampaign(p)}
  <div class="dActions">${[
    ["nav:goals", "Полосы и счётчики", "flag", "#ff84ca"],
+   ["nav:actor", "Персонаж", "people", "#ff91c9"],
    ["nav:motion", "Титры и главы", "spark", "#c5a5ff"],
    ["nav:gifs", "GIF-реакции", "image", "#67ceff"],
    ["nav:sounds", "Звуки и музыка", "sound", "#f8b86b"],
@@ -264,6 +265,13 @@ async function deskBind() {
 }
 function deskAction(k, x) {
   switch (k) {
+    case "desk_map":
+      return deskMap();
+    case "desk_go":
+      closePop();
+      return nav(x);
+    case "desk_travel":
+      return deskTravel(+x === 1);
     case "desk_pin": {
       const list = (db.shortcuts ??= []);
       if (list.includes(page)) db.shortcuts = list.filter((k) => k !== page);
@@ -312,3 +320,74 @@ function deskGoalPlan(p) {
  ${bar((100 * done) / nodes.length, "#ff6ebe")}
  <div class="glDeskList">${nodes.map((c, i) => B("gl_homeDone:" + i, esc(c.text || "Событие " + (i + 1)), c.done ? "check" : "box", "mini " + (c.done ? "green" : "ghost"))).join("")}</div></section>`;
 }
+
+// Workspace navigation is local to this window. Never change the current video
+// when returning to the previous tool.
+let deskPast = [],
+  deskNext = [],
+  deskJumping = false;
+function rememberTool(k) {
+  if (!deskJumping && page !== k && Object.hasOwn(tabs, page)) {
+    deskPast.push(page);
+    if (deskPast.length > 40) deskPast.shift();
+    deskNext = [];
+  }
+}
+function deskTravel(forward) {
+  const stack = forward ? deskNext : deskPast;
+  if (!stack.length || cutting || rec || busyAudio || moSaving) return;
+  const key = stack.pop();
+  (forward ? deskPast : deskNext).push(page);
+  deskJumping = true;
+  try {
+    nav(key);
+  } finally {
+    deskJumping = false;
+  }
+}
+function deskTrail() {
+  const entries = navSections.find(([, items]) => items.includes(page));
+  const title = page === "settings" ? "Студия" : entries?.[0] || "Студия";
+  return `<div class="deskTrail">${[deskPast, deskNext].map((s, i) => `<button type="button" class="ghost" data-a="desk_travel:${i}" ${s.length ? "" : "disabled"} title="${s.length ? tabs[s.at(-1)][0] : i ? "Вперёд" : "Назад"} · Alt ${i ? "→" : "←"}" aria-label="${i ? "Вперёд" : "Назад"}">${I(i ? "next" : "prev")}</button>`).join("")}</div><h1><button class="deskTitle" data-a="desk_map" title="Все инструменты"><small>${title}</small><span>${tabs[page][0]} ${I("down")}</span></button></h1>`;
+}
+function deskMap() {
+  const recent = [...new Set(deskPast.slice().reverse())]
+    .filter((k) => k !== page)
+    .slice(0, 5);
+  const button = (k) =>
+    B(
+      "desk_go:" + k,
+      tabs[k][0],
+      tabs[k][1],
+      "mini " + (k === page ? "on" : "ghost"),
+    );
+  modal(
+    "Все инструменты",
+    `<div class="deskMap"><div class="mapProject"><span class="label">Текущий ролик</span><select id="mapVideo" aria-label="Сменить ролик">${projects()
+      .map(
+        (p) =>
+          `<option value="${p.id}" ${p === current() ? "selected" : ""}>${esc(p.title)}</option>`,
+      )
+      .join("")}</select></div>
+ ${recent.length ? `<div class="mapLast">${recent.map(button).join("")}</div>` : ""}
+ ${navSections.map(([title, items], j) => `<section><b>${title || "Студия"}</b>${(j ? items : [...items, "settings"]).map(button).join("")}</section>`).join("")}</div>
+ <small>Alt + ← / → для перехода между разделами. Ctrl + K для поиска по роликам и репликам.</small>`,
+  );
+  $("#mapVideo").onchange = (e) => {
+    const id = e.target.value;
+    closePop();
+    switchTo(id);
+  };
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    e.altKey &&
+    !e.ctrlKey &&
+    !$("#pop").open &&
+    ["ArrowLeft", "ArrowRight"].includes(e.code) &&
+    !e.target.matches("input,textarea,select,[contenteditable]")
+  ) {
+    e.preventDefault();
+    deskTravel(e.code === "ArrowRight");
+  }
+});

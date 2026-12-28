@@ -25,9 +25,7 @@ function layout() {
     "header",
     B("menu", "", "menu", "ghost square hamb", "Меню") +
       B("desk_nav", "", "menu", "ghost square navShrink", "Свернуть меню") +
-      "<h1>" +
-      tabs[page][0] +
-      "</h1>" +
+      deskTrail() +
       (![
         "home",
         "projects",
@@ -987,7 +985,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.5.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.5.1 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -998,6 +996,7 @@ function nav(k) {
   if (page === "pictures" && k !== "pictures") picFromMotion = false;
   if (k === "rewards" || k === "profile") award();
   if (page !== k) releaseMedia();
+  rememberTool(k);
   page = k;
   $("#side").classList.remove("open");
   render(true);
@@ -1022,6 +1021,7 @@ function render(animate = false) {
       calendar: calendarPage,
       vault: vaultPage,
       goals: goalPage,
+      actor: castPage,
       motion: motionPage,
       pictures: picturesPage,
       room: roomPage,
@@ -1055,7 +1055,7 @@ function render(animate = false) {
   }
   if (page === "pictures") picturesBind();
   if (page === "vault") vaultBind();
-  if (["motion", "goals"].includes(page)) motionBind();
+  if (["motion", "goals", "actor"].includes(page)) motionBind();
   if (page === "room") roomBind();
   if (page === "home") deskBind();
   refreshTrophyShelf(true);
@@ -1075,7 +1075,7 @@ function render(animate = false) {
   if (page === "brand") brandEvents();
   if (page === "release") comparison();
   updateClock();
-  if (rec && page !== "voice")
+  if (rec && page !== "voice" && page !== "actor")
     $("header").insertAdjacentHTML(
       "beforeend",
       B("nav:voice", "Идёт запись", "mic", "primary mini"),
@@ -1160,8 +1160,20 @@ function runClick(a, e) {
     !["take", "stop", "pause", "mark", "close", "menu", "nav"].includes(k)
   )
     return toast("Сначала останови запись дубля");
-  if (rec && k === "nav" && x !== "voice")
+  if (rec && k === "nav" && x !== page)
     return toast("Останови дубль перед переходом");
+  if (k === "accentUI") {
+    db.tintUI = x;
+    applyLook();
+    save(true);
+    return;
+  }
+  if (k === "density") {
+    db.density = x;
+    applyLook();
+    save(true);
+    return;
+  }
   if (k === "look") {
     db.theme = x;
     applyLook();
@@ -1169,6 +1181,8 @@ function runClick(a, e) {
     return;
   }
   if (["pursue", "resumePlan", "extend"].includes(k)) return aimAction(k, i);
+  if (k.startsWith("cast_"))
+    return castAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("pr_"))
     return prizeAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("quick_"))

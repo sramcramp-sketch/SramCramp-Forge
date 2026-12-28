@@ -56,6 +56,7 @@ function validExtras(m) {
     b = m.track;
   return (
     validRig(m.rig) &&
+    validActor(m) &&
     (m.hold == null || n(m.hold, 0, 60)) &&
     validAudioKey(m.cueSound) &&
     (m.gain == null || n(m.gain, 0, 100)) &&
@@ -231,6 +232,7 @@ function eventImages(m) {
   return [
     m.gif,
     m.rig?.back,
+    m.actor?.set === 8 ? m.actor.back : "",
     m.track?.runner,
     ...(m.track?.nodes || []).map((c) => c.media),
   ].filter(Boolean);
@@ -414,12 +416,22 @@ function renderDust(g, w, h, p, t) {
 function effectEvents(m) {
   return [
     [0, m.cueSound],
+    [0, m.actor?.voice],
     ...(m.track?.nodes || []).map((c) => [cueStart(m, c), c.sound]),
   ].filter(([, id]) => id);
 }
 async function eventAudio(ctx, m, cache = new Map()) {
   return Promise.all(
     effectEvents(m).map(async ([delay, id]) => {
+      if (id === m.actor?.voice) {
+        if (!cache.has(id)) cache.set(id, await castAudio(ctx, id));
+        return {
+          delay,
+          buffer: cache.get(id),
+          offset: m.actor.trim,
+          volume: m.gain ?? 100,
+        };
+      }
       if (!cache.has(id)) {
         if (/^\d+$/.test(id)) cache.set(id, await sampleBuffer(ctx, +id));
         else {

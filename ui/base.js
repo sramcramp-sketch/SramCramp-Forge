@@ -477,6 +477,7 @@ const tabs = {
   room: ["Таймлайн", "play"],
   vault: ["Minecraft", "box"],
   goals: ["Полосы и счётчики", "flag"],
+  actor: ["Персонаж", "people"],
   motion: ["3D и титры", "spark"],
   pictures: ["Картинки", "image"],
   gifs: ["GIF-реакции", "image"],
