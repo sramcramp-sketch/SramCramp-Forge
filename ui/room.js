@@ -67,6 +67,9 @@ function zoomState(layers, t) {
       b = f.fall ? ease((f.duration - local) / f.fall) : 1;
     const q = f.pan ? ease(local / f.duration) : 0;
     state = {
+      ripple: f.ripple || 0,
+      progress: local / f.duration,
+      waves: f.waves || 2,
       scale: 1 + (f.scale - 1) * Math.min(a, b),
       x: f.x + ((f.endX ?? f.x) - f.x) * q,
       y: f.y + ((f.endY ?? f.y) - f.y) * q,
@@ -82,6 +85,53 @@ function edTransform(g, w, h, layers, t) {
   const off = (a, d) => -clamp(((a / 100) * s - 0.5) * d, 0, (s - 1) * d);
   g.translate(off(z.x, w), off(z.y, h));
   g.scale(s, s);
+}
+// Render only the annulus reached by the wave. A separate source prevents
+// feedback between rings or between preview and export frames.
+let rippleSource;
+function paintRipple(g, w, h, layers, t) {
+  const z = zoomState(layers, t);
+  if (!z.ripple || z.progress <= 0) return;
+  const s = z.scale;
+  const focus = (a, d) =>
+    a * 0.01 * s * d - clamp((a * 0.01 * s - 0.5) * d, 0, (s - 1) * d);
+  const x = focus(z.x, w),
+    y = focus(z.y, h);
+  const D = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)),
+    band = D * 0.52;
+  const front = (D + band) * z.progress;
+  const source = (rippleSource ??= document.createElement("canvas"));
+  if (source.width !== w || source.height !== h) {
+    source.width = w;
+    source.height = h;
+  }
+  const ctx = source.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(g.canvas, 0, 0);
+  const rings = 12 * z.waves;
+  for (let i = 0; i < rings; i++) {
+    const r = front - (i * band) / rings;
+    if (r <= 0) break;
+    const inner = Math.max(0, r - band / rings);
+    if (inner > D) continue;
+    const u = (i + 0.5) / rings;
+    const k =
+      1 +
+      z.ripple *
+        0.0014 *
+        Math.sin(u * Math.PI) ** 2 *
+        (0.5 - 0.5 * Math.cos(u * 2 * Math.PI * z.waves));
+    g.save();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.moveTo(x + inner, y);
+    g.arc(x, y, inner, 0, Math.PI * 2, true);
+    g.clip("evenodd");
+    g.translate(x, y);
+    g.scale(k, k);
+    g.drawImage(source, -x, -y);
+    g.restore();
+  }
 }
 function edPaint(state, t) {
   const { v, c, list } = state,
@@ -106,6 +156,7 @@ function edPaint(state, t) {
     g.globalAlpha = 1;
   }
   g.restore();
+  paintRipple(g, w, h, edLayers(), t);
   for (let f of list)
     if (f.origin) {
       const { origin } = f;
@@ -254,7 +305,7 @@ function roomPage(p) {
  <div id="edStatus" role="status">Подготовка дорожек…</div>
  </div><aside class="edSide" id="edInspector">${edInspector()}</aside></section>
  <div class="edBoard"><div class="between"><div class="tools">
- ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("ed_goal", "Полосы", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
+ ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("dyn_transition", "Бег", "play", "mini")}${B("ed_goal", "Полосы", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
  <div class="tools">${B("ed_scale:-1", "−", "", "mini")}<small id="edScale">${edScale}×</small>${B("ed_scale:1", "+", "", "mini")}</div></div>
  <div id="edRail"><div id="edRows"></div></div>
  <div class="between"><small>Потяни слой по времени или за правый край. Клик по линейке — переход. Пробел — пуск.</small><small id="edBounds"></small></div></div>`;
@@ -269,7 +320,7 @@ function edInspector() {
   if (!f)
     return `<div class="stack"><div class="label">Исходная дорожка</div><h2>Кадр и звук</h2>${r("source", "Громкость видео, %", 0, 100, 1, p.sourceVolume ?? 100)}
  <p>Поставь курсор на нужный момент. Нажми «Зум» и укажи на кадре, что приблизить.</p>
- ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Полосы и счётчики", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}</div>`;
+ ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Полосы и счётчики", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}${B("dyn_capture", "Тянуть текущий кадр", "image")}</div>`;
   const zoom = f.type === "zoom",
     sound = f.type === "sounds";
   return `<div class="stack"><div class="between"><span class="label" style="color:${edKinds[f.type][1]}">${edKinds[f.type][0]}</span>${Q("ed_deselect", "x", "К исходной дорожке")}</div>
@@ -286,7 +337,8 @@ function edInspector() {
  <div class="mPair">${q("x", "Фокус X, %", 0, 100, 0.1)}${q("y", "Фокус Y, %", 0, 100, 0.1)}</div>
  ${B("ed_pan", f.pan ? "Проезд камеры включён" : "Добавить проезд камеры", "arrow", "mini " + (f.pan ? "on" : ""))}
  ${f.pan ? `<div class="mPair">${q("endX", "Финиш X, %", 0, 100, 0.1)}${q("endY", "Финиш Y, %", 0, 100, 0.1)}</div><small>Shift + клик по кадру задаёт точку финиша.</small>` : ""}
- <small>Кликни в исходный кадр. Остаток времени — удержание. Возврат 0 даёт резкую склейку.</small><div class="tools">${B("ed_zoomPreset:0", "Удар", "", "mini")}${B("ed_zoomPreset:1", "Плавно", "", "mini")}${B("ed_zoomPreset:2", "Деталь", "", "mini")}</div>`
+ <small>Кликни в исходный кадр. Остаток времени — удержание. Возврат 0 даёт резкую склейку.</small><div class="tools">${B("ed_zoomPreset:0", "Удар", "", "mini")}${B("ed_zoomPreset:1", "Плавно", "", "mini")}${B("ed_zoomPreset:2", "Деталь", "", "mini")}${B("ed_zoomPreset:3", "Волна", "wave", "mini")}</div>
+ ${r("ripple", "Сила волны, %", 0, 100)}${r("waves", "Число волн", 1, 5, 1, f.waves ?? 2)}`
        : sound
          ? `
  ${r("volume", "Громкость, %", 0, 100)}<div class="mPair">${q("offset", "Срез начала, с", 0, 3600, 0.05)}${q("fade", "Плавный край, с", 0, 120, 0.05)}</div>
@@ -676,7 +728,7 @@ async function roomAction(k, x) {
       mo = structuredClone(f.design);
       if (!mo.hold && !mo.track) mo.duration = clamp(f.duration, 0.2, 90);
       moProject = p.id;
-      moPane = mo.track ? 4 : 0;
+      moPane = mo.rig ? 6 : mo.track ? 4 : 0;
       moTime = mo.duration * 0.45;
       return nav("motion");
     case "ed_color":
@@ -741,9 +793,39 @@ async function roomAction(k, x) {
       Object.assign(
         f,
         [
-          { scale: 2.4, rise: 0.07, fall: 0.18, duration: 0.55, curve: 2 },
-          { scale: 1.55, rise: 1.4, fall: 1.3, duration: 4, curve: 0 },
-          { scale: 3, rise: 0.4, fall: 0.35, duration: 3.5, curve: 0 },
+          {
+            scale: 2.4,
+            ripple: 0,
+            rise: 0.07,
+            fall: 0.18,
+            duration: 0.55,
+            curve: 2,
+          },
+          {
+            scale: 1.55,
+            ripple: 0,
+            rise: 1.4,
+            fall: 1.3,
+            duration: 4,
+            curve: 0,
+          },
+          {
+            scale: 3,
+            ripple: 0,
+            rise: 0.4,
+            fall: 0.35,
+            duration: 3.5,
+            curve: 0,
+          },
+          {
+            scale: 1.75,
+            rise: 0.24,
+            fall: 0.4,
+            duration: 1.1,
+            curve: 2,
+            ripple: 72,
+            waves: 2,
+          },
         ][+x],
       );
       edSeek(f.at + f.duration / 2);

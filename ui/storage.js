@@ -79,6 +79,9 @@ function validDB(x) {
               [f.endX, f.endY].every(
                 (q) => q == null || (nonneg(q) && q <= 100),
               ) &&
+              (f.ripple == null || (nonneg(f.ripple) && f.ripple <= 100)) &&
+              (f.waves == null ||
+                (Number.isInteger(f.waves) && f.waves >= 1 && f.waves <= 5)) &&
               f.scale >= 1 &&
               f.scale <= 8)) &&
           (f.x == null || (nonneg(f.x) && f.x <= 100)) &&

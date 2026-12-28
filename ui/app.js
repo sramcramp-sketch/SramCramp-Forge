@@ -11,7 +11,7 @@ function layout() {
   document.body.classList.toggle("still", !db.motion);
   html(
     "#side",
-    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.4</small></div><nav>' +
+    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.5</small></div><nav>' +
       deskNav() +
       '</nav><div class="grow"></div><button data-a="nav:activity" class="ghost mini" id="pcLive">' +
       pcIndicator() +
@@ -987,7 +987,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.4.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.5.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -1191,6 +1191,8 @@ function runClick(a, e) {
   }
   if (k.startsWith("gl_")) return goalAction(k, x);
   if (k.startsWith("cx_")) return cxAction(k, x).catch((e) => toast(e.message));
+  if (k.startsWith("dyn_"))
+    return dynamicAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("mo_"))
     return motionAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("ed_"))

@@ -648,3 +648,60 @@ button:focus-visible {
     gap: 5px;
   }
 }
+.moRight .moTabs [data-a="mo_tab:6"] {
+  grid-column: 1/-1;
+  background: linear-gradient(105deg, #47213c, #282135);
+  color: #ffc2e4;
+}
+.moRight .moTabs [data-a="mo_tab:6"].on {
+  background: linear-gradient(105deg, #aa2168, #652e7f);
+  color: #fff;
+}
+.dynHead,
+.dynTake {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #372039, #201d2b);
+  border: 1px solid #ffffff14;
+}
+.dynHead small,
+.dynTake small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.dynGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.dynGrid button.mini {
+  white-space: normal;
+  line-height: 1.25;
+  padding: 8px 4px;
+  font-size: 12px;
+  min-height: 44px;
+}
+#moCanvas.armed {
+  cursor: crosshair;
+  outline: 2px solid #ff388e;
+  outline-offset: -2px;
+  touch-action: none;
+}
+.cutPreview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cutPreview canvas {
+  width: 100%;
+  height: clamp(100px, 28vh, 245px);
+  object-fit: contain;
+  background: repeating-conic-gradient(#282831 0 25%, #393943 0 50%) 0/24px 24px;
+  border-radius: 9px;
+}
+.cutPreview small {
+  display: block;
+  margin: 6px 0;
+}

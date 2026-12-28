@@ -584,6 +584,14 @@ function crop(canvas, media, ratio = 0.5) {
     H * scale,
   );
   g.restore();
+  if (media.videoWidth)
+    paintRipple(
+      g,
+      canvas.width,
+      canvas.height,
+      current().fx || [],
+      media.currentTime,
+    );
 }
 let stopAt = Infinity,
   playHead = 0;

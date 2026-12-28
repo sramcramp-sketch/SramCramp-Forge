@@ -55,6 +55,7 @@ function validExtras(m) {
   const p = m.dust,
     b = m.track;
   return (
+    validRig(m.rig) &&
     (m.hold == null || n(m.hold, 0, 60)) &&
     validAudioKey(m.cueSound) &&
     (m.gain == null || n(m.gain, 0, 100)) &&
@@ -229,6 +230,7 @@ function eventImages(m) {
   if (m.track?.layout === "count") return m.gif ? [m.gif] : [];
   return [
     m.gif,
+    m.rig?.back,
     m.track?.runner,
     ...(m.track?.nodes || []).map((c) => c.media),
   ].filter(Boolean);

@@ -152,7 +152,7 @@ function skinModel(map) {
         armL.rotation.z = 0.14;
         armR.rotation.z = -0.14;
       }
-      if (pose === 7) {
+      if ([7,13,14,15].includes(pose)) {
         const run = 1.13 * Math.sin(16 * t);
         group.position.y = 0.075 * Math.abs(run);
         armR.rotation.x = -run;
@@ -196,6 +196,61 @@ function skinModel(map) {
         legL.rotation.x = 0.32;
         legR.rotation.x = -0.25;
       }
+      if (pose === 13) {
+        // Keep the trailing hand close to the moving curtain.
+        armR.rotation.set(1.02 + 0.1 * Math.sin(16*t), 0, -0.22);
+        head.rotation.y = -0.42 * Math.cos(4*t);
+        armL.rotation.x *= 1.18;
+      }
+      if (pose === 14) {
+        const u = Math.max(0, Math.sin(5.2*t));
+        group.position.y += 0.31 * u;
+        legR.rotation.x -= 0.6*u;
+        legL.rotation.x += 0.35*u;
+        armL.rotation.z += u;
+        armR.rotation.z -= u;
+        head.rotation.x -= 0.35*u;
+      }
+      if (pose === 15) {
+        armR.rotation.x = -2.72 + 0.16 * Math.cos(16*t);
+        armR.rotation.z = -0.29;
+        head.rotation.x = -0.18;
+      }
+      if (pose === 16) {
+        const hit = 0.5 - 0.5*Math.cos(t*9);
+        armR.rotation.set(-2.81 + 2.08*hit, 0.12, -0.25);
+        armL.rotation.set(-0.88 + 0.62*hit, 0, 0.27);
+        legR.rotation.x = -0.38;
+        legL.rotation.x = 0.35;
+        head.rotation.x = 0.07 + 0.4*hit;
+        group.position.y = -0.08*hit;
+      }
+      if (pose === 17) {
+        const recoil = Math.pow(Math.max(0,Math.sin(t*5)),6);
+        armR.rotation.set(-1.32 + 0.14*recoil, -0.4, 0.28);
+        armL.rotation.set(-1.22, 0.3, -0.16);
+        head.rotation.x = 0.19 - recoil*0.32;
+        legR.rotation.x = 0.34;
+        legL.rotation.x = -0.48;
+        group.position.y = -0.08 - recoil*0.035;
+      }
+      if (pose === 18) {
+        const beat = Math.sin(t*8);
+        head.rotation.z = 0.2 * beat;
+        armL.rotation.z = 1.7 + 0.9*beat;
+        armR.rotation.z = -1.7 + 0.9*beat;
+        legR.rotation.x = beat*0.51;
+        legL.rotation.x = -beat*0.51;
+        group.position.y = 0.1*Math.abs(beat);
+      }
+      if (pose === 19) {
+        const reach = 0.5 - 0.5*Math.cos(t*4);
+        armR.rotation.set(-1.45 - reach * 0.3, -0.18, 0.19);
+        armL.rotation.set(-1.53 + 0.18*reach, -1.29*reach, 0.23);
+        head.rotation.y = 0.43;
+        legR.rotation.x = -0.32;
+        legL.rotation.x = 0.35;
+      }
       if (pose === 11) {
         const q = Math.min(1, t * 3),
           s = q * q * (3 - 2 * q);
@@ -214,10 +269,11 @@ async function flat(uri, block) {
       new T.MeshLambertMaterial({ map, alphaTest: 0.4 }),
     );
   let c = document.createElement("canvas"),
-    n = Math.min(48, map.image.naturalWidth || 32),
+    n = Math.min(48, Math.max(map.image.naturalWidth, map.image.naturalHeight) || 32),
     g = c.getContext("2d");
   c.width = c.height = n;
-  g.drawImage(map.image, 0, 0, n, n);
+  const fit = n / Math.max(map.image.width, map.image.height);
+  g.drawImage(map.image, 0, 0, map.image.width*fit, map.image.height*fit);
   let data = g.getImageData(0, 0, n, n).data;
   let mesh = new T.InstancedMesh(
     new T.BoxGeometry(1.002, 1.002, n / 10),

@@ -681,7 +681,7 @@ function fxStop() {
 }
 function fxName(f) {
   if (f.type === "grade") return gradeNames[f.mode];
-  if (f.type === "zoom") return "Зум ×" + f.scale;
+  if (f.type === "zoom") return (f.ripple ? "Волна ×" : "Зум ×") + f.scale;
   if (f.type === "motion")
     return (
       f.design.title ||

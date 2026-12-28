@@ -548,7 +548,7 @@ const validGrip = (m) =>
   ["gripX", "gripY", "gripRoll", "gripYaw", "gripScale"].every(
     (k) => m[k] == null || (Number.isFinite(m[k]) && Math.abs(m[k]) <= 360),
   );
-function gripControl(m) {
+function gripControl(m, phase = 0) {
   const sprite = !!(mcInfo(m.hand)?.personal || mcInfo(m.hand)?.sprite);
   const blade = [
     "Мечи",
@@ -563,7 +563,10 @@ function gripControl(m) {
     size: m.gripScale ?? 65,
     x: (m.gripX ?? 0) + (blade && sprite ? -16 : -6),
     y: (m.gripY ?? 0) + (blade ? 21 : 8),
-    angle: (m.gripRoll ?? 0) + (blade && sprite ? 74 : 13),
+    angle:
+      360 * phase * (m.rig?.hand || 0) +
+      (m.gripRoll ?? 0) +
+      (blade && sprite ? 74 : 13),
     side: m.gripYaw ?? 0,
   };
 }
@@ -578,5 +581,5 @@ function gripMenu() {
     .join("");
   const r = (key, title, max, init = 0) =>
     `<label class="mRange">${title}<output data-unit="">${mo[key] ?? init}</output><input type="range" min="${init ? 8 : -max}" max="${max}" value="${mo[key] ?? init}" data-mo="${key}"></label>`;
-  return `<label>В правой руке<select data-mo="hand"><option value="">Пусто</option>${options}</select></label>${mo.hand ? `<details><summary>Настроить хват</summary>${r("gripScale", "Размер", 150, 65)}${r("gripX", "Сдвиг X", 70)}${r("gripY", "Сдвиг Y", 70)}${r("gripRoll", "Крен", 180)}${r("gripYaw", "Поворот", 180)}</details>` : ""}`;
+  return `<label>В правой руке<select data-mo="hand"><option value="">Пусто</option>${options}</select></label>${mo.hand ? `<details><summary>Настроить хват</summary>${r("gripScale", "Размер", 300, 65)}${r("gripX", "Сдвиг X", 70)}${r("gripY", "Сдвиг Y", 70)}${r("gripRoll", "Крен", 180)}${r("gripYaw", "Поворот", 180)}</details>` : ""}`;
 }

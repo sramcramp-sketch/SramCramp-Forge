@@ -66,6 +66,13 @@ const moFonts = [
     "Замахнуться",
     "Рука к лицу",
     "Показать предмет",
+    "Тянуть за собой",
+    "Бег с прыжками",
+    "Бег с предметом над головой",
+    "Добывать ресурс",
+    "Прикрыться",
+    "Танцевать",
+    "Натянуть тетиву",
   ],
   moSpin = [
     "Поворот и стоп",
@@ -202,7 +209,7 @@ async function ensureObj(id) {
     }
     const data =
       db.ownSkin || (moSkin ? "data:image/webp;base64," + moSkin : "");
-    if (!data) throw Error("Загрузи свой скин 64 × 64");
+    if (!data) return ForgeObjects.ensure(id, null, previewSkin());
     return ForgeObjects.ensure(id, null, data);
   }
   if (mcInfo(id)) return mcEnsure(id);
@@ -270,7 +277,7 @@ function drawMotion(g, w, h, m, t, duration) {
     g.scale(end, end);
     g.translate(-w / 2, -h / 2);
   }
-  drawPlate(g, w, h, m, t);
+  movingPlate(g, w, h, m, t, phase);
   if (m.track) {
     for (const c of m.track.nodes)
       if (c.flash)
@@ -308,7 +315,19 @@ function drawMotion(g, w, h, m, t, duration) {
     }
     if (m.spin === 3) roll += 0.32 * Math.sin(s * 4);
     if (m.spin === 5) roll += s * 3;
-    if (skin && (m.pose === 1 || m.pose === 7)) {
+    if (m.rig)
+      ({ x, y, rot, pitch, roll } = moveObject(
+        m,
+        w,
+        h,
+        phase,
+        x,
+        y,
+        rot,
+        pitch,
+        roll,
+      ));
+    if (!m.rig && skin && [1, 7, 13, 14, 15].includes(m.pose)) {
       x =
         (s /
           Math.max(
@@ -339,7 +358,7 @@ function drawMotion(g, w, h, m, t, duration) {
       roll,
       m.pose,
       side > 700 ? 1024 : side > 360 ? 640 : 384,
-      skin && m.hand ? gripControl(m) : null,
+      skin && m.hand ? gripControl(m, phase) : null,
     );
     if (image) {
       g.save();
@@ -664,15 +683,17 @@ const moRange = (key, title, min, max, step = 1, unit = "") =>
 function moInspector() {
   const r = moRange,
     s = moSelect;
-  return `<div class="moTabs">${["Текст", "Модель", "Время", "Фон", "Цели и GIF", "Частицы"].map((n, j) => B("mo_tab:" + j, n, "", "mini " + (moPane === j ? "on" : "ghost"))).join("")}</div><div class="moControls stack">${
-    moPane === 4
-      ? cueControls()
-      : moPane === 5
-        ? dustControls()
-        : moPane === 3
-          ? backgroundOptions()
-          : moPane === 0
-            ? `
+  return `<div class="moTabs">${["Текст", "Модель", "Время", "Фон", "Цели и GIF", "Частицы", "Движение"].map((n, j) => B("mo_tab:" + j, n, "", "mini " + (moPane === j ? "on" : "ghost"))).join("")}</div><div class="moControls stack">${
+    moPane === 6
+      ? dynamicsPanel()
+      : moPane === 4
+        ? cueControls()
+        : moPane === 5
+          ? dustControls()
+          : moPane === 3
+            ? backgroundOptions()
+            : moPane === 0
+              ? `
  <label>Текст<textarea rows="2" data-mo="title" maxlength="500" placeholder="Например, ГЛАВА 1">${esc(mo.title)}</textarea></label>
  <input data-mo="subtitle" maxlength="200" value="${esc(mo.subtitle)}" placeholder="Вторая строка" aria-label="Подзаголовок">
  <div class="mPair">${s("style", "Стиль", moStyles)}${s("font", "Шрифт", moFontNames)}</div>
@@ -680,13 +701,13 @@ function moInspector() {
  ${r("fontSize", "Размер", 3, 44, 1, "%")}${r("tx", "Центр X", 0, 100, 1, "%")}${r("ty", "Центр Y", 0, 100, 1, "%")}
  ${r("angle", "Наклон", -180, 180, 1, "°")}${r("stroke", "Обводка", 0, 24)}${r("shade", "Тень", 0, 100)}${r("tracking", "Интервал", -4, 24)}
  ${s("decoration", "Декор", ["Нет", "Плашка", "Линии", "Искры"])}`
-            : moPane === 1
-              ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
+              : moPane === 1
+                ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
  ${mo.obj ? burstControls() : ""}<div id="moClip">${mo.obj === "skin" ? s("pose", "Действие", moPoses) + gripMenu() : ""}</div>
- ${s("spin", "Вращение", moSpin)}${r("size", "Масштаб", 8, 170, 1, "%")}${r("ox", "Позиция X", -10, 110, 1, "%")}${r("oy", "Позиция Y", -10, 110, 1, "%")}
+ ${s("spin", "Вращение", moSpin)}${r("size", "Масштаб", 1, 300, 1, "%")}${r("ox", "Позиция X", -10, 110, 1, "%")}${r("oy", "Позиция Y", -10, 110, 1, "%")}
  ${r("yaw", "Разворот", -180, 180, 1, "°")}${r("tilt", "Наклон", -100, 100, 1, "°")}${r("roll", "Крен", -180, 180, 1, "°")}
  <small>Потяни объект в окне. С зажатым Shift он вращается.</small>`
-              : `
+                : `
  ${timingControls()}${s("entry", "Вход", moEntries)}${s("exitMode", "Выход", ["Без выхода", "Затухание", "Вверх", "Уменьшение"])}
  ${r("enter", "Вход", 0, 4, 0.05, " с")}${r("exit", "Выход", 0, 4, 0.05, " с")}
  <details><summary>Отдельный стоп модели</summary>${r("freeze", "Стоп модели", 0, Math.max(mo.duration, mo.freeze), 0.05, " с")}<small>0 — двигаться весь клип. Затем модель остаётся в выбранной позе.</small></details>
@@ -736,7 +757,7 @@ function motionPage(p) {
   return `<div class="studioBar between"><div class="row">${B("cx_presets", "Сцены", "spark", "mini on")}${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (mo.obj === "skin" ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Мои сцены", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
  <div class="tools">${B("mo_save", "Сохранить", "save", "mini")}${B("mo_export", "Скачать", "dl", "mini")}${B("mo_apply", editing ? "Обновить слой" : "В монтаж · " + clock(playHead), "plus", "primary mini")}</div></div>
  <section class="motionStudio">
- <div class="moShelf"><div class="between"><h3>Модели <small>${vaultKeys(moCatalog).length}</small></h3>${Q("nav:vault", "box", "Коллекция Minecraft")}${B("mo_import", "Импорт", "plus", "mini ghost", "Импортировать PNG, WebP или GLB")}</div>
+ <div class="moShelf"><div class="between"><h3>Модели <small>${vaultKeys(moCatalog).length}</small></h3>${Q("nav:vault", "box", "Коллекция Minecraft")}${B("mo_import", "Импорт", "plus", "mini ghost", "Импортировать PNG, JPG, WebP или GLB")}</div>
  <select id="moCatalog" aria-label="Коллекция">${vaultSelect(moCatalog)}</select><input type="search" id="moSearch" placeholder="Поиск модели…" value="${esc(moSearch)}"><div class="chips">${cats.map((n) => B("mo_group:" + n, n, "", "mini " + (moGroup === n ? "on" : "ghost"))).join("")}</div>
  <div class="moTiles">${moGrid()}</div><div class="between">${B("nav:room", "К таймлайну", "prev", "mini ghost")}${Q("mo_credits", "link", "Источники и лицензии")}</div></div>
  <div class="moSpace"><div class="between"><div class="row">${mo.obj && mo.obj !== "skin" ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${mo.obj === "skin" ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
@@ -745,9 +766,10 @@ function motionPage(p) {
  ${keyBar()}<div class="between"><b>Оформление</b><small>${mo.obj === "skin" ? "Действия во вкладке «Модель»" : "Перетаскивай текст и предмет"}</small></div>
  <div class="styleGrid">${moPresets.map(([n, s, e, c, a], i) => `<button data-a="mo_preset:${i}" class="moSample s${s} ${mo.style === i ? "picked" : ""}" style="--ink:${c};--accent:${a}">${n}</button>`).join("")}</div>
  </div>
- <div class="moRight">${moInspector()}</div></section><input type="file" id="moFile" hidden accept=".glb,image/png,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
+ <div class="moRight">${moInspector()}</div></section><input type="file" id="moHandFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" id="moFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
 }
 function motionStop() {
+  cancelRecording();
   stopAudition();
   cancelAnimationFrame(moFrame);
   moListToken++;
@@ -776,6 +798,7 @@ function moUpdate(restart = true) {
   if ($(".moTiles")) $(".moTiles").scrollTop = shelf;
 }
 function moAim() {
+  delete mo.rig;
   mo.keys = [];
   mo.burst = 0;
   mo.roll = 0;
@@ -870,6 +893,7 @@ function moBindInputs() {
     if (key === "power" || key === "fxColor") moRestart();
     if (keyProps.includes(key) && mo.keys?.length) rememberPose();
     if (key === "pose" && mo.obj === "skin") {
+      if (mo.rig) return moUpdate();
       moAim();
       return moUpdate();
     }
@@ -925,6 +949,10 @@ function motionBind() {
     html('[data-a="mo_play"]', I("play"));
   };
   if (page !== "goals") {
+    $("#moHandFile").onchange = (e) =>
+      moImport(e.target.files[0], false, false, true).catch((e) =>
+        toast(e.message),
+      );
     $("#moFile").onchange = (e) =>
       moImport(e.target.files[0], false).catch((e) => toast(e.message));
     $("#moSkinFile").onchange = (e) =>
@@ -937,6 +965,8 @@ function motionBind() {
     .then((clips) => {
       if (token !== moListToken) return;
       fill("#moStatus", "");
+      if (mo.obj === "skin" && !moSkin && !db.ownSkin)
+        fill(".moSpace .between .row b", "Демо-скин");
       if (clips?.length && mo.obj !== "skin")
         html(
           "#moClip",
@@ -950,6 +980,7 @@ function motionBind() {
     previous = "";
   function run(now) {
     if (!c.isConnected) return;
+    if (rotationTake && sampleRotation(now)) return;
     if (moPlaying) moTime = ((now - moStart) / 1000) % sceneLength(mo);
     const key =
       moTime +
@@ -994,6 +1025,7 @@ function motionBind() {
   moFrame = requestAnimationFrame(run);
   if (page === "goals") return;
   c.onpointerdown = (e) => {
+    if (armedScene === mo || rotationTake) return beginRecording(c, e);
     pausePose(moTime);
     if (drawing && mo.dust) return drawTrail(c, e);
     const b = c.getBoundingClientRect(),
@@ -1067,13 +1099,20 @@ function motionBind() {
     };
   };
 }
-async function moImport(file, isSkin) {
+async function moImport(file, isSkin, processed = false, equip = false) {
   if (!file) return;
   if (file.size > (isSkin ? 524288 : 15 * 1048576))
     throw Error("Скин до 512 КБ, модели до 15 МБ");
   const glb = !isSkin && /\.glb$/i.test(file.name);
+  if (
+    !isSkin &&
+    !glb &&
+    !processed &&
+    ["image/png", "image/webp", "image/jpeg"].includes(file.type)
+  )
+    return cutoutDialog(file, equip);
   if (!glb && !["image/png", "image/webp"].includes(file.type))
-    throw Error("Выбери PNG, WebP или GLB");
+    throw Error("Выбери PNG, JPG, WebP или GLB");
   let uri = await fileURL(file);
   if (!glb) {
     let image = new Image();
@@ -1088,6 +1127,7 @@ async function moImport(file, isSkin) {
     ForgeObjects.reset("skin");
     mcResetSkin();
     db.ownSkin = uri;
+    if (mo.obj === "skin" && mo.rig) return moUpdate();
     mo.obj = "skin";
     mo.pose = 0;
     moPane = 1;
@@ -1116,7 +1156,19 @@ async function moImport(file, isSkin) {
     mime: glb ? "model/gltf-binary" : file.type,
     preview,
   };
+  if (equip && mo.obj === "skin") {
+    Object.assign(mo, {
+      hand: id,
+      gripScale: 65,
+      gripX: 0,
+      gripY: 0,
+      gripYaw: 0,
+      gripRoll: 0,
+    });
+    return moUpdate();
+  }
   mo.obj = id;
+  moCatalog = "all";
   moGroup = "Мои";
   moSearch = "";
   moPane = 1;
@@ -1181,6 +1233,7 @@ async function motionAction(k, x) {
       $(".moView").className = "moView bg" + moBg;
       return;
     case "mo_no":
+      delete mo.rig;
       mo.obj = "";
       mo.burst = 0;
       mo.ty = 50;
