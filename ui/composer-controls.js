@@ -15,7 +15,7 @@ function cueControls() {
   const b = mo.track;
   return `${
     b
-      ? `<div class="between"><b>Полоса целей</b>${Q("cx_off", "trash", "Убрать полосу")}</div>
+      ? `${B("gl_convert", "В конструктор полосы", "flag", "mini primary")}<div class="between"><b>Полоса целей</b>${Q("cx_off", "trash", "Убрать полосу")}</div>
     <label>Заголовок<input data-mo="title" maxlength="500" value="${esc(mo.title)}"></label>
     <div class="mPair"><label>Полоса<input type="color" data-mo="accent" value="${mo.accent}"></label><label>Подложка<input type="color" data-cx="track.bg" value="${b.bg}"></label></div>
     <div class="cxRail">${b.nodes.map((c, i) => `<button data-a="cx_seek:${i}" style="left:${c.pos}%" title="${cueStart(mo, c).toFixed(2)} с">${i + 1}</button>`).join("")}</div>
@@ -278,6 +278,10 @@ async function cxUpload(el) {
   }
 }
 function refreshCx(el) {
+  if (page === "goals") {
+    pausePose(mo.duration);
+    return goalRefresh();
+  }
   const scroll = $(".moControls").scrollTop,
     open = $$(".cxNode").map((e) => e.open);
   moUpdate();

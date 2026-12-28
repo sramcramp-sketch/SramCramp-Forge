@@ -5,7 +5,7 @@ const sceneLength = (m) =>
     4,
   );
 const sceneTimeAt = (m, t) => (m.hold ? Math.min(m.duration, t) : t);
-const cueStart = (m, c) => (m.duration * c.pos) / 100;
+const cueStart = (m, c) => (m.duration * goalTime(c)) / 100;
 const customMedia = new Map();
 const stillKeys = () =>
   Object.entries(db.stills || {}).map(([k, v]) => [k, v.name]);
@@ -77,7 +77,8 @@ function validExtras(m) {
         /^#[a-f0-9]{6}$/i.test(b.bg) &&
         Array.isArray(b.nodes) &&
         b.nodes.length > 0 &&
-        b.nodes.length <= 8 &&
+        b.nodes.length <= 16 &&
+        isGoalData(b) &&
         b.nodes.every(
           (c) =>
             n(c.pos, 0, 100) &&
@@ -225,10 +226,16 @@ const recipes = [
   ],
 ];
 function eventImages(m) {
-  return [m.gif, ...(m.track?.nodes || []).map((c) => c.media)].filter(Boolean);
+  if (m.track?.layout === "count") return m.gif ? [m.gif] : [];
+  return [
+    m.gif,
+    m.track?.runner,
+    ...(m.track?.nodes || []).map((c) => c.media),
+  ].filter(Boolean);
 }
 async function loadEventImage(id) {
-  if (Object.hasOwn(emblems, id)) return ensureObj(id);
+  if (Object.hasOwn(models3D, id) || mcInfo(id) || id === "skin")
+    return ensureObj(id);
   if (id.startsWith("photo_") || id.startsWith("icon_")) return loadPicture(id);
   if (customMedia.has(id)) return customMedia.get(id).promise;
   const src = fxImports.find((f) => f.key === id && f.type === "gifs");
@@ -270,8 +277,10 @@ function releaseMedia(keep = []) {
     }
 }
 function frameAt(id, t) {
-  if (Object.hasOwn(emblems, id))
-    return ForgeObjects.render(id, t, -0.32, 0.24, 0, 0, 256);
+  if (Object.hasOwn(models3D, id) || mcInfo(id) || id === "skin")
+    return ForgeObjects.has(id)
+      ? ForgeObjects.render(id, t, -0.32, 0.24, 0, 0, 256)
+      : null;
   const a = customMedia.get(id)?.loop;
   if (a) return a.frames.find((f) => f.ms > (t * 1000) % a.ms)?.image;
   return artPixels.get(id);
@@ -288,6 +297,7 @@ function centerImage(g, img, x, y, size, angle = 0) {
   g.restore();
 }
 function renderTrack(g, w, h, m, t) {
+  if (m.track.route) return renderGoal(g, w, h, m, t);
   const b = m.track,
     unit = Math.min(w, h),
     x = (w * b.x) / 100,
@@ -452,7 +462,7 @@ async function listenScene() {
   audition ??= new AudioContext();
   await audition.resume();
   const hits = await eventAudio(audition, mo);
-  if (id !== auditionId || page !== "motion") return;
+  if (id !== auditionId || !["motion", "goals"].includes(page)) return;
   moRestart();
   auditionNodes = soundFX(
     audition,

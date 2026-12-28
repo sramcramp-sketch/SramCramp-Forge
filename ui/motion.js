@@ -760,6 +760,10 @@ function moRestart() {
   html('[data-a="mo_play"]', I("pause"));
 }
 function moRemember() {
+  if (moProject === "goals:" + current().id) {
+    saveGoal();
+    return;
+  }
   if (moProject !== current().id) return;
   current().motionDraft = structuredClone(mo);
   save();
@@ -895,32 +899,38 @@ function moBindInputs() {
   };
 }
 function motionBind() {
-  if (moPane !== 5 || !mo.dust) drawing = false;
+  if ((page === "goals" ? glPane !== 4 : moPane !== 5) || !mo.dust)
+    drawing = false;
   releaseMedia(eventImages(mo));
   const c = $("#moCanvas"),
     g = c.getContext("2d"),
     token = ++moListToken;
   [c.width, c.height] = moDims(mo);
   moStart = performance.now() - moTime * 1000;
-  $("#moCatalog").onchange = (e) => {
-    moCatalog = e.target.value;
-    moSearch = "";
-    moGroup = "Все";
-    moUpdate(false);
-  };
-  $("#moSearch").oninput = (e) => {
-    moSearch = e.target.value;
-    html(".moTiles", moGrid());
-  };
+  if (page === "goals") goalBind(c);
+  else {
+    $("#moCatalog").onchange = (e) => {
+      moCatalog = e.target.value;
+      moSearch = "";
+      moGroup = "Все";
+      moUpdate(false);
+    };
+    $("#moSearch").oninput = (e) => {
+      moSearch = e.target.value;
+      html(".moTiles", moGrid());
+    };
+  }
   $("#moScrub").oninput = (e) => {
     pausePose(+e.target.value);
     html('[data-a="mo_play"]', I("play"));
   };
-  $("#moFile").onchange = (e) =>
-    moImport(e.target.files[0], false).catch((e) => toast(e.message));
-  $("#moSkinFile").onchange = (e) =>
-    moImport(e.target.files[0], true).catch((e) => toast(e.message));
-  moBindInputs();
+  if (page !== "goals") {
+    $("#moFile").onchange = (e) =>
+      moImport(e.target.files[0], false).catch((e) => toast(e.message));
+    $("#moSkinFile").onchange = (e) =>
+      moImport(e.target.files[0], true).catch((e) => toast(e.message));
+    moBindInputs();
+  }
   if (mo.obj && !ForgeObjects.has(mo.obj))
     fill("#moStatus", "Загружаю модель…");
   ensureScene(mo)
@@ -953,6 +963,14 @@ function motionBind() {
       previous = key;
       last = now;
       g.clearRect(0, 0, c.width, c.height);
+      if (page === "goals" && !mo.sky && glPreview)
+        drawPlate(
+          g,
+          c.width,
+          c.height,
+          { ...mo, sky: glPreview, shadeBg: 30, openTime: 0, strength: 100 },
+          moTime,
+        );
       drawMotion(g, c.width, c.height, mo, moTime, sceneLength(mo));
       if (drawing && mo.dust?.path.length) {
         g.save();
@@ -965,6 +983,7 @@ function motionBind() {
         g.stroke();
         g.restore();
       }
+      if (page === "goals") goalFrame(g, c);
       $("#moScrub").value = moTime;
       if ($("#keyRail i"))
         $("#keyRail i").style.left = (100 * moTime) / sceneLength(mo) + "%";
@@ -973,6 +992,7 @@ function motionBind() {
     moFrame = requestAnimationFrame(run);
   }
   moFrame = requestAnimationFrame(run);
+  if (page === "goals") return;
   c.onpointerdown = (e) => {
     pausePose(moTime);
     if (drawing && mo.dust) return drawTrail(c, e);
@@ -1232,10 +1252,13 @@ async function motionAction(k, x) {
       save();
       return motionAction("mo_saved");
     case "mo_load":
+      if (db.motionLibrary[+x].track?.route || page === "goals")
+        return goalLoad(+x);
       mo = structuredClone(db.motionLibrary[+x]);
       closePop();
       return moUpdate();
     case "mo_apply": {
+      if (page === "goals") moRemember();
       if (
         !mo.obj &&
         !mo.title &&
@@ -1279,7 +1302,8 @@ async function motionAction(k, x) {
     case "mo_export":
       return modal(
         "Сохранить вставку",
-        `<p>Звук добавляется при экспорте видео через таймлайн. Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
+        (page === "goals" ? glExportPanel() : "") +
+          `<p>Звук добавляется при экспорте видео через таймлайн. Без выбранного фона сохраняется прозрачность. MOV сохраняет полупрозрачные края, частицы и тени в одном видеофайле. PNG — текущий кадр. ZIP содержит последовательность PNG с альфа-каналом, GIF — зацикленную анимацию.</p><div class="mPair"><label>Длинная сторона<select id="moRes"><option>640</option><option>960</option><option selected>1280</option><option>1920</option></select></label><label>Кадров в секунду<select id="moRate"><option>12</option><option selected>20</option><option>24</option><option>30</option></select></label></div><div class="wrap">${["MOV", "GIF", "PNG", "ZIP"].map((n) => B("mo_out:" + n, n, "dl", "primary")).join("")}</div><small id="moProgress">GIF до 960 пикселей. Для монтажа выбирай MOV с альфа-каналом или ZIP.</small>${B("mo_cancel", "Отмена", "", "ghost")}`,
       );
     case "mo_cancel":
       moCancel = true;
@@ -1326,10 +1350,18 @@ const moBlob = (c) =>
   );
 async function moDownload(type) {
   if (moSaving) return;
-  const m = { ...mo },
-    fps = +$("#moRate").value,
+  const single = $("#glPiece")?.value === "one";
+  const m = structuredClone(mo);
+  if ($("#glAlpha")?.checked) {
+    m.sky = 0;
+    m.photo = "";
+    m.gif = "";
+  }
+  const seg = single ? glClip(m) : [0, sceneLength(m)];
+  const fps = +$("#moRate").value,
     size = Math.min(+$("#moRes").value, type === "GIF" ? 960 : 1920);
-  const frames = type === "PNG" ? 1 : Math.round(fps * sceneLength(m)),
+  const frames =
+      type === "PNG" ? 1 : Math.max(1, Math.round(fps * (seg[1] - seg[0]))),
     files = {},
     c = document.createElement("canvas");
   [c.width, c.height] = moDims(m, size);
@@ -1338,6 +1370,7 @@ async function moDownload(type) {
     gif = type === "GIF" ? forgeGIF.GIFEncoder() : null;
   const name =
     "Forge-" +
+    (single ? "Step-" + (glNode + 1) + "-" : "") +
     safeAsset(
       m.title ||
         flatLabel(m.photo) ||
@@ -1360,7 +1393,7 @@ async function moDownload(type) {
         c.width,
         c.height,
         m,
-        type === "PNG" ? time : j / fps,
+        type === "PNG" ? time : seg[0] + j / fps,
         sceneLength(m),
       );
       if (mov) mov.add(g);

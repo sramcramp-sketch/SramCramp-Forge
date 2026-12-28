@@ -43,6 +43,11 @@ function validDB(x) {
         nonneg(z.to),
     );
   function project(p) {
+    if (
+      p.goalDraft &&
+      (!validMotion(p.goalDraft) || !p.goalDraft.track?.digits)
+    )
+      return false;
     if (p.pursuit != null) {
       const { mode, aim, minutes } = p.pursuit;
       if (

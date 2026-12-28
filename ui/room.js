@@ -254,7 +254,7 @@ function roomPage(p) {
  <div id="edStatus" role="status">Подготовка дорожек…</div>
  </div><aside class="edSide" id="edInspector">${edInspector()}</aside></section>
  <div class="edBoard"><div class="between"><div class="tools">
- ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("ed_goal", "Цели", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
+ ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("ed_goal", "Полосы", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
  <div class="tools">${B("ed_scale:-1", "−", "", "mini")}<small id="edScale">${edScale}×</small>${B("ed_scale:1", "+", "", "mini")}</div></div>
  <div id="edRail"><div id="edRows"></div></div>
  <div class="between"><small>Потяни слой по времени или за правый край. Клик по линейке — переход. Пробел — пуск.</small><small id="edBounds"></small></div></div>`;
@@ -269,7 +269,7 @@ function edInspector() {
   if (!f)
     return `<div class="stack"><div class="label">Исходная дорожка</div><h2>Кадр и звук</h2>${r("source", "Громкость видео, %", 0, 100, 1, p.sourceVolume ?? 100)}
  <p>Поставь курсор на нужный момент. Нажми «Зум» и укажи на кадре, что приблизить.</p>
- ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Собрать полосу целей", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}</div>`;
+ ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Полосы и счётчики", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}</div>`;
   const zoom = f.type === "zoom",
     sound = f.type === "sounds";
   return `<div class="stack"><div class="between"><span class="label" style="color:${edKinds[f.type][1]}">${edKinds[f.type][0]}</span>${Q("ed_deselect", "x", "К исходной дорожке")}</div>
@@ -448,6 +448,9 @@ function edWire() {
       : (f.design?.photo || f.design?.gif) && !f.design.obj
         ? ["px", "py"]
         : ["ox", "oy"];
+    const moveGoal =
+      f.design?.track?.route &&
+      goalGrab(f.design, a, d, canvas.width, canvas.height);
     const movingTrack =
       f.design?.track &&
       !txt &&
@@ -475,7 +478,8 @@ function edWire() {
           f.x = edRound(mx);
           f.y = edRound(my);
         }
-      } else if (movingTrack) {
+      } else if (moveGoal) moveGoal(mx, my);
+      else if (movingTrack) {
         const b = f.design.track;
         b.x = clamp(origX + mx - a, 0, 100);
         b.y = clamp(origY + my - d, 0, 100);
@@ -656,7 +660,7 @@ async function roomAction(k, x) {
       edSelected = -1;
       return edUpdatePanel();
     case "ed_goal":
-      return openDesign(goalDesign(), 4);
+      return startGoals();
     case "ed_model":
       return edNewDesign(false);
     case "ed_caption":
@@ -667,6 +671,7 @@ async function roomAction(k, x) {
       fxSearch = "";
       return nav("sounds");
     case "ed_design":
+      if (f.design.track?.route) return startGoals(f);
       moEditing = f;
       mo = structuredClone(f.design);
       if (!mo.hold && !mo.track) mo.duration = clamp(f.duration, 0.2, 90);

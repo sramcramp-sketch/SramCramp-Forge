@@ -3,7 +3,7 @@ let deskIndex = 0,
   deskGL;
 const navSections = [
   ["", ["home", "projects", "calendar"]],
-  ["Монтаж", ["room", "motion", "cut"]],
+  ["Монтаж", ["room", "goals", "motion", "cut"]],
   ["Материалы", ["vault", "pictures", "gifs", "sounds"]],
   ["Подготовка", ["ideas", "script", "lines", "session", "voice"]],
   ["Публикация", ["cover", "brand", "release"]],
@@ -162,6 +162,7 @@ function home(p) {
  <div class="dRoll">${deskRoll()}</div></div>
  ${deskCampaign(p)}
  <div class="dActions">${[
+   ["nav:goals", "Полосы и счётчики", "flag", "#ff84ca"],
    ["nav:motion", "Титры и главы", "spark", "#c5a5ff"],
    ["nav:gifs", "GIF-реакции", "image", "#67ceff"],
    ["nav:sounds", "Звуки и музыка", "sound", "#f8b86b"],
@@ -173,7 +174,7 @@ function home(p) {
    )
    .join("")}</div>
  <button class="dLevel" data-a="nav:profile"><div class="levelRing" style="--fill:${x.percent * 3.6}deg"><strong>${x.level}</strong></div><div class="grow"><div class="between"><b>Уровень ${x.level}</b><span>${fmt(x.points)} XP</span></div>${bar(x.percent, "#ffc669")}<small>${x.cap - x.rest} XP до следующего уровня</small></div></button>
- <div class="stack">${stepsView(p)}<section class="box stack tight"><div class="between"><h2>Фокус выпуска</h2>${Q("nav:ideas", "pen", "Изменить")}</div><span>${esc(p.focus || "Выбери одно улучшение для ролика")}</span></section></div>
+ <div class="stack">${deskGoalPlan(p)}${stepsView(p)}<section class="box stack tight"><div class="between"><h2>Фокус выпуска</h2>${Q("nav:ideas", "pen", "Изменить")}</div><span>${esc(p.focus || "Выбери одно улучшение для ролика")}</span></section></div>
  <div class="stack"><section class="box stack"><div class="between"><h2>Активность на ПК</h2>${Q("nav:activity", "graph", "Отчёт")}</div><div id="deskPC">${working.rows.length ? pcList(working.rows.slice(0, 3), working.total, day()) : pcIndicator()}</div></section>
  ${card("fire", "Серия", a.chain + " дн.", "Рекорд · " + a.best + " дн.", C[1], "nav:stats")}
  ${card("clock", "Время работы", dur(totalWork(p)), "Над этим роликом", C[2], "nav:session")}
@@ -301,4 +302,13 @@ function deskAction(k, x) {
       return render();
     }
   }
+}
+
+function deskGoalPlan(p) {
+  const nodes = p.goalDraft?.track?.nodes;
+  if (!nodes?.length || p.goalDraft.track.layout === "count") return "";
+  const done = nodes.filter((c) => c.done).length;
+  return `<section class="box stack tight glSummary"><div class="between"><div><small>План ролика · ${done} из ${nodes.length}</small><h2>${esc(p.goalDraft.title || "События")}</h2></div>${B("nav:goals", "В конструктор", "arrow", "mini")}</div>
+ ${bar((100 * done) / nodes.length, "#ff6ebe")}
+ <div class="glDeskList">${nodes.map((c, i) => B("gl_homeDone:" + i, esc(c.text || "Событие " + (i + 1)), c.done ? "check" : "box", "mini " + (c.done ? "green" : "ghost"))).join("")}</div></section>`;
 }

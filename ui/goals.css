@@ -1,0 +1,451 @@
+body:has(.glWorkspace) main {
+  max-width: 2100px;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+body:has(.glWorkspace) header :is(.xpBadge, [data-a="new"]) {
+  display: none;
+}
+.glToolbar,
+.glToolbar .tools {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.glWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 26vw, 424px);
+  gap: 14px;
+  min-height: 565px;
+  height: calc(100dvh - 151px);
+}
+.glMain,
+.glMonitor,
+.glSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+}
+.glMonitor.box {
+  flex: 1;
+  padding: 13px;
+  gap: 8px;
+  overflow: hidden;
+}
+.glMonitor .between {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.glMonitor .tools {
+  gap: 4px;
+}
+.glMonitor .mini,
+.glToolbar .mini,
+.glSide .mini {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.glMonitor .moView {
+  min-height: 110px;
+  border-radius: 12px;
+  background-color: #100c15;
+}
+.glMonitor canvas {
+  border-radius: 8px;
+  cursor: grab;
+}
+.glMonitor canvas:active {
+  cursor: grabbing;
+}
+.glMonitor .transport {
+  gap: 6px;
+}
+.glMonitor #moClock {
+  font: 600 12px Man;
+  min-width: 92px;
+  text-align: right;
+}
+.glTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #100d17aa;
+  border-radius: 12px;
+  gap: 3px;
+  padding: 4px;
+}
+.glTabs .mini {
+  padding: 9px 2px;
+}
+.glSide .moControls {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.glSide .moControls > * {
+  flex-shrink: 0;
+}
+.glSide .moControls label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #c5bdce;
+  font-size: 12px;
+}
+.glSide .moControls label.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.glSide label.mRange {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+.glSide input[type="checkbox"] {
+  width: 17px;
+}
+.glSide label output {
+  margin-left: auto;
+  font-weight: bold;
+  color: #fceaff;
+}
+.glSide select,
+.glSide input {
+  font-size: 13px;
+  max-width: 100%;
+  min-width: 0;
+}
+.glSide .cxFile {
+  border: 1px dashed #b392ca70;
+  background: #b392ca0d;
+  cursor: pointer;
+  padding: 7px;
+}
+.glSide .cxFile:hover {
+  color: white;
+  background: #d992cf25;
+}
+.glSide .glTri,
+.glScores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.glLooks,
+.glPaths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.glLooks i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.glPaths button {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.glPaths svg {
+  width: 34px;
+  height: 25px;
+  color: var(--red);
+}
+.glScore.box {
+  flex-shrink: 0;
+  display: grid;
+  gap: 8px;
+  padding: 9px 16px 12px;
+  min-width: 0;
+}
+.glScore .between small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.glScore .between button {
+  padding: 5px 8px;
+}
+.glRuler {
+  margin: 0 12px 4px;
+  position: relative;
+}
+.glTicks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin: 0 -6px 6px;
+}
+#glRail {
+  height: 26px;
+  touch-action: none;
+  position: relative;
+  cursor: crosshair;
+  background:
+    repeating-linear-gradient(90deg, #ffffff12 0 1px, transparent 1px 5%),
+    #ffffff08;
+  border-radius: 5px;
+}
+.glSpan {
+  background: linear-gradient(90deg, #ff54aa32, #ae7aff38);
+  border-bottom: 2px solid #e268b4ac;
+  border-radius: 5px;
+  height: 100%;
+}
+.glMark {
+  border: 1px solid #ffe4ff50;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 22px;
+  width: 24px;
+  padding: 0;
+  border-radius: 6px;
+  background: #573e67;
+  font-size: 11px;
+  cursor: ew-resize;
+}
+.glMark.sel {
+  background: var(--red);
+  color: #1e0e22;
+  z-index: 2;
+}
+#glHead {
+  position: absolute;
+  background: white;
+  width: 2px;
+  top: -3px;
+  bottom: -3px;
+  z-index: 3;
+  pointer-events: none;
+}
+#glHead:before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  border-top: 6px solid white;
+  border-inline: 5px solid transparent;
+}
+.glStrip {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.glCard,
+.glNew {
+  flex: 1 0 105px;
+  min-width: 0;
+  border: 1px solid var(--stroke);
+  background: #ffffff05;
+  font-size: 12px;
+  padding: 6px 8px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.glNew {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.glCard span {
+  min-width: 0;
+}
+.glCard b,
+.glCard small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glCard small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.glThumb {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: #100b19a8;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.glThumb img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.glGallery canvas {
+  width: 100%;
+}
+.glOut {
+  background: #ffffff06;
+  padding: 12px;
+  border-radius: 12px;
+}
+.glWorkspace button:disabled,
+.glToolbar button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.nocturne #side nav button.on {
+  background: linear-gradient(95deg, #ef3b982e, #ca3aac10);
+  box-shadow: inset 0 0 0 1px #ff8bcb26;
+}
+.nocturne #side nav button.on .ic {
+  filter: drop-shadow(0 0 5px #ff4ca4aa);
+}
+.nocturne #side nav > button,
+.nocturne #side nav details button {
+  min-height: 36px;
+}
+.nocturne #side nav summary {
+  min-height: 39px;
+}
+.nocturne #side .navtitle {
+  font-size: 10px;
+  color: #c699bf;
+}
+#side nav button[data-a="nav:goals"] {
+  gap: 9px;
+  font-size: 12px;
+  padding-inline: 10px;
+}
+#side nav button[data-a="nav:goals"] svg {
+  flex-shrink: 0;
+}
+.nocturne .dActions button[data-a="nav:goals"] {
+  background: linear-gradient(140deg, #3b1b38, #29182e);
+  border: 1px solid #ff6ac43a;
+}
+.nocturne :is(.moRight, .edSide, .glScore, .glMonitor) {
+  border-color: #e8c4ff24;
+}
+.nocturne .glTabs button.on {
+  background: #4b2744;
+  color: #ff9bcc;
+}
+@media (min-width: 1001px) {
+  body.thinSide #side nav button[data-a="nav:goals"] {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 1180px) {
+  .glToolbar .mini,
+  .glMonitor .mini {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .glScore .between small {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .glWorkspace {
+    grid-template-columns: minmax(0, 1fr) 282px;
+  }
+  .glMonitor .mini {
+    padding: 5px;
+  }
+  .glCard {
+    flex-basis: 104px;
+  }
+}
+@media (max-width: 720px) {
+  .glWorkspace {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .glMonitor.box {
+    height: max(300px, 70vw);
+    flex: none;
+  }
+  .glSide {
+    max-height: 650px;
+  }
+  .glToolbar .wrap,
+  .glToolbar .tools {
+    flex-wrap: wrap;
+  }
+  .glToolbar .mini {
+    gap: 4px;
+  }
+  .glMonitor .tools {
+    flex-wrap: wrap;
+  }
+  .glMonitor .transport {
+    gap: 1px;
+  }
+  .glMonitor #moClock {
+    font-size: 10px;
+    min-width: 66px;
+  }
+  .glMonitor .square {
+    width: 26px;
+  }
+  .glMonitor .moView {
+    min-height: 90px;
+  }
+}
+
+.glSummary h2 {
+  margin-top: 5px;
+}
+.glSummary .between button {
+  flex-shrink: 0;
+}
+.glDeskList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 7px;
+}
+.glDeskList button {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+.glDeskList button.green {
+  background: #57dfba14;
+}
+.dActions {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dActions button {
+  padding-inline: 6px;
+  min-width: 0;
+  white-space: normal;
+}
+.nocturne .dActions button {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% -65%,
+      color-mix(in srgb, var(--vc) 21%, transparent),
+      transparent 82%
+    ),
+    #211b2c;
+}
+.nocturne .dActions button:hover {
+  border-color: var(--vc);
+  box-shadow: 0 6px 16px #0f081777;
+}
+.nocturne .dActions button:hover svg {
+  filter: drop-shadow(0 0 7px var(--vc));
+}
+@media (max-width: 670px) {
+  .dActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nocturne:not(.still) .glCard.on .glThumb {
+    animation: markIn 0.28s ease-out;
+  }
+}

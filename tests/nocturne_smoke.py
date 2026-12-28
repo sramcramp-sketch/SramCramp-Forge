@@ -25,7 +25,11 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             page.locator(f'button[data-a="{action}"]:visible').first.click()
 
         def restored():
-            page.wait_for_function('!dirty')
+            for _ in range(100):
+                if js('!dirty'):
+                    break
+                page.wait_for_timeout(100)
+            assert js('!dirty')
             page.wait_for_timeout(350)
             page.reload()
             page.wait_for_selector('nav')

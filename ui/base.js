@@ -476,6 +476,7 @@ const tabs = {
   cut: ["Разметка", "clip"],
   room: ["Таймлайн", "play"],
   vault: ["Minecraft", "box"],
+  goals: ["Полосы и счётчики", "flag"],
   motion: ["3D и титры", "spark"],
   pictures: ["Картинки", "image"],
   gifs: ["GIF-реакции", "image"],

@@ -685,6 +685,11 @@ function fxName(f) {
   if (f.type === "motion")
     return (
       f.design.title ||
+      (f.design.track?.digits
+        ? f.design.track.layout === "count"
+          ? "Счётчик"
+          : "Полоса"
+        : "") ||
       flatLabel(f.design.photo) ||
       (f.design.sky && sceneSkies[f.design.sky]) ||
       moRow(f.design.obj)?.[0] ||

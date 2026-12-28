@@ -33,6 +33,7 @@ function layout() {
         "projects",
         "calendar",
         "room",
+        "goals",
         "motion",
         "cut",
         "settings",
@@ -1020,6 +1021,7 @@ function render(animate = false) {
       home,
       calendar: calendarPage,
       vault: vaultPage,
+      goals: goalPage,
       motion: motionPage,
       pictures: picturesPage,
       room: roomPage,
@@ -1053,7 +1055,7 @@ function render(animate = false) {
   }
   if (page === "pictures") picturesBind();
   if (page === "vault") vaultBind();
-  if (page === "motion") motionBind();
+  if (["motion", "goals"].includes(page)) motionBind();
   if (page === "room") roomBind();
   if (page === "home") deskBind();
   refreshTrophyShelf(true);
@@ -1179,6 +1181,15 @@ function runClick(a, e) {
   if (k.startsWith("va_"))
     return vaultAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("key_")) return keyAction(k, x);
+  if (k === "gl_homeDone") {
+    const node = p.goalDraft.track.nodes[i];
+    node.done = !node.done;
+    if (moProject === "goals:" + p.id) moProject = "";
+    save(true);
+    render();
+    return;
+  }
+  if (k.startsWith("gl_")) return goalAction(k, x);
   if (k.startsWith("cx_")) return cxAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("mo_"))
     return motionAction(k, x).catch((e) => toast(e.message));
