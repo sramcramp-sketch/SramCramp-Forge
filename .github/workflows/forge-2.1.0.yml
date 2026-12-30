@@ -1,0 +1,52 @@
+name: Forge 2.1.0 Director Windows release
+on:
+  push:
+    branches: [publish/forge-2.1.0]
+    paths: ['.github/workflows/forge-2.1.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sramcramp-sketch/SramCramp-Forge'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 339df0f640cbd31953d627fa00df8733b6337dd3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.5'
+          cache: false
+      - name: Build and verify Windows x64
+        run: |
+          set -euo pipefail
+          python3 tools/prepare.py
+          node tests/director21_test.cjs
+          go test ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w -H windowsgui" -o SramCramp-Forge-2.1.0-x64.exe .
+          python3 tests/check_pe.py SramCramp-Forge-2.1.0-x64.exe
+          sha256sum SramCramp-Forge-2.1.0-x64.exe > SHA256SUMS.txt
+      - name: Publish v2.1.0 with SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'FORGE_NOTES'
+          ## SramCramp Forge 2.1.0 · Автономный режиссёр
+
+          Для Windows 10/11 x64 скачай **SramCramp-Forge-2.1.0-x64.exe**. Закрой предыдущую версию, сохрани копию папки %APPDATA%\SramCramp\Forge и запусти файл из постоянной папки. Нужен WebView2. Файл без цифровой подписи. SHA-256 указан в SHA256SUMS.txt.
+
+          - Новая монтажная и отдельный чат «ИИ-режиссёр» работают с общей шкалой.
+          - В «ИИ-режиссёр → Режим» включи автономную работу. Бюджет 0 снимает ограничение Forge на число запросов в задаче. Каждый запрос расходует лимит Codex.
+          - Режиссёр может изучить выбранные кадры по всей длине ролика, запросить дополнительные кадры, изменить монтаж и подготовить несколько вариантов MP4.
+          - Предложение можно проверить перед применением. Ctrl+Z отменяет серию правок. Автоматическое применение и экспорт включаются отдельно.
+
+          Для чата нужен авторизованный Codex CLI. В Codex передаются выбранные кадры, текст и сведения о монтаже. Анализ видео и экспорт требуют Python с зависимостями из инструкции. На чистом профиле по умолчанию включены запуск при входе и учёт активного окна. Они отключаются в «Активности ПК».
+
+          [Инструкция и примеры запросов](https://github.com/sramcramp-sketch/SramCramp-Forge/blob/v2.1.0/FORGE-2.1-RU.md) · [Изменения 2.0](https://github.com/sramcramp-sketch/SramCramp-Forge/blob/v2.1.0/FORGE-2.0-RU.md)
+          FORGE_NOTES
+          gh release create v2.1.0 SramCramp-Forge-2.1.0-x64.exe SHA256SUMS.txt --repo sramcramp-sketch/SramCramp-Forge --target 339df0f640cbd31953d627fa00df8733b6337dd3 --title 'SramCramp Forge 2.1.0 · Director · Windows x64' --notes-file notes.md
+          gh release view v2.1.0 --repo sramcramp-sketch/SramCramp-Forge --json url,assets,isDraft
