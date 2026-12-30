@@ -990,7 +990,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 2.1.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="mp4-LICENSE.txt">MP4 Muxer · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 2.1.1 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="mp4-LICENSE.txt">MP4 Muxer · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -1840,13 +1840,16 @@ window.addEventListener("resize", () => {
   if (page === "profile") refreshTrophyShelf();
 });
 async function boot() {
+  let phase = "Не удалось прочитать данные проекта.";
   try {
     let r = await fetch("state");
     if (!r.ok) throw Error();
     version = num(r.headers.get("X-Forge-Revision"));
     let recovered = r.headers.get("X-Forge-Recovered");
     let s = await r.json();
-    if (s && !validDB(s)) throw Error();
+    phase = "Сохранённый проект не прошёл проверку формата. Сохрани оба файла studio.json и studio.json.bak перед восстановлением.";
+    if (s !== null && !validDB(s)) throw Error();
+    phase = "Проект прочитан, но при запуске интерфейса произошла ошибка.";
     db = s || defaults();
     if (closeDays()) save(true);
     await mcLoad();
@@ -1868,7 +1871,7 @@ async function boot() {
     console.error(e);
     html(
       "main",
-      '<div class="box stack"><h2>Не удалось открыть студию</h2><p>Данные сохранены отдельно от приложения. Проверь studio.json и предыдущую копию studio.json.bak в папке Forge.</p>' +
+      '<div class="box stack"><h2>Не удалось открыть студию</h2><p>' + esc(phase) + '</p>' +
         B("folder", "Папка данных", "folder") +
         "</div>",
     );

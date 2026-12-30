@@ -87,7 +87,7 @@ function validDB(x) {
               f.scale <= 8)) &&
           (f.x == null || (nonneg(f.x) && f.x <= 100)) &&
           f.i < (f.type === "sounds" ? samples.length : reactions.length) &&
-          (f.type !== "motion" || validMotion(f.design)) &&
+          (f.type !== "motion" || validMotion(f.design, uuid(f.stage18))) &&
           typeof f.file === "string" &&
           (!f.mine || uuid(f.mine)) &&
           [f.duration, f.at, f.y, f.size, f.volume].every(nonneg) &&

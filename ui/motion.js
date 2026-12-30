@@ -174,7 +174,10 @@ const moRow = (id) =>
         "Только текст",
         "",
       ];
-function validMotion(m) {
+function validMotion(m, stageLayer = false) {
+  // finishStage18 fills gaps over 15 ms, rounded to milliseconds.
+  // A stage can span the last allowed cue at 80 s plus its 60 s duration.
+  const stage = stageLayer === true;
   return (
     m &&
     (!m.hud || validHUD(m.hud)) &&
@@ -193,8 +196,8 @@ function validMotion(m) {
     m.sky < sceneSkies.length &&
     Number.isInteger(m.sky) &&
     /^[a-z0-9_-]*$/i.test(m.photo) &&
-    m.duration >= 0.2 &&
-    m.duration <= 90 &&
+    m.duration >= (stage ? 0.015 : 0.2) &&
+    m.duration <= (stage ? 140 : 90) &&
     m.title.length <= 500 &&
     m.subtitle.length <= 200
   );
