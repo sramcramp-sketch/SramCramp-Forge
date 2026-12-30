@@ -177,6 +177,7 @@ const moRow = (id) =>
 function validMotion(m) {
   return (
     m &&
+    (!m.hud || validHUD(m.hud)) &&
     validExtras(m) &&
     validGrip(m) &&
     validCurve(m) &&
@@ -201,7 +202,7 @@ function validMotion(m) {
 async function ensureObj(id) {
   if (!id) return [];
   if (ForgeObjects.has(id)) return ForgeObjects.ensure(id);
-  if (id === "forge_anvil") return ForgeObjects.ensure(id);
+  if (id === "forge_anvil" && !mcInfo(id)) return ForgeObjects.ensure(id);
   if (id === "skin") {
     if (!moSkinRead) {
       const response = await fetch("skin");
@@ -247,6 +248,9 @@ const moDims = (m, w = 1280) =>
       : [w, Math.round((w * 9) / 16)];
 const moEase = (q) => 1 - (1 - clamp(q, 0, 1)) ** 3;
 function drawMotion(g, w, h, m, t, duration) {
+  if(m.overlay18)return drawOverlay18(g,w,h,m.overlay18,t,duration);
+  if(m.world){const frame=ForgeObjects.world(m.world,t,w,h);if(frame)g.drawImage(frame,0,0,w,h);return}if(m.info17)return drawInfo17(g,w,h,m.info17,t);
+  if(m.hud)return drawHUD(g,w,h,m,t);
   const elapsed = t;
   t = sceneTimeAt(m, t);
   m = tween(m, t);
@@ -269,9 +273,9 @@ function drawMotion(g, w, h, m, t, duration) {
     phase = m.freeze > 0 ? Math.min(m.freeze, t) : t;
   const s = phase * m.speed,
     rad = Math.PI / 180,
-    skin = m.obj === "skin";
+    skin = humanoid(m.obj);
   g.save();
-  g.globalAlpha = (m.opacity / 100) * (m.exitMode === 0 ? 1 : end);
+  g.globalAlpha *= (m.opacity / 100) * (m.exitMode === 0 ? 1 : end);
   if (m.exitMode === 2) g.translate(0, -1 * (1 - end) ** 2 * h * 0.3);
   if (m.exitMode === 3) {
     g.translate(w / 2, h / 2);
@@ -359,15 +363,16 @@ function drawMotion(g, w, h, m, t, duration) {
       roll += performancePose.bump * 0.16 * Math.sin(performancePose.age * 37);
     }
     const image = ForgeObjects.render(
-      m.obj,
+      villagerKey(m),
       s,
       rot,
       pitch,
       roll,
-      m.pose,
+      m.actor&&m.performance?m.performance-1:m.pose,
       side > 700 ? 1024 : side > 360 ? 640 : 384,
-      skin && m.hand ? gripControl(m, phase) : null,
-      performancePose,
+      skin && m.hand && elapsed >= (m.handFrom17 || 0) ? gripControl(m, phase) : null,
+      m.performance?null:performancePose,
+      m.armMode==="folded",performancePose,
     );
     if (image) {
       g.save();
@@ -718,7 +723,7 @@ function moInspector() {
  ${s("decoration", "Декор", ["Нет", "Плашка", "Линии", "Искры"])}`
               : moPane === 1
                 ? `<div class="between"><b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b>${Q("mo_no", "x", "Убрать объект")}</div>
- ${mo.obj ? burstControls() : ""}<div id="moClip">${mo.obj === "skin" ? s("pose", "Действие", moPoses) + gripMenu() : ""}</div>
+ ${mo.obj ? burstControls() : ""}<div id="moClip">${humanoid(mo.obj) ? s("pose", "Действие", moPoses) + gripMenu() : ""}</div>
  ${s("spin", "Вращение", moSpin)}${r("size", "Масштаб", 1, 300, 1, "%")}${r("ox", "Позиция X", -10, 110, 1, "%")}${r("oy", "Позиция Y", -10, 110, 1, "%")}
  ${r("yaw", "Разворот", -180, 180, 1, "°")}${r("tilt", "Наклон", -100, 100, 1, "°")}${r("roll", "Крен", -180, 180, 1, "°")}
  <small>Потяни объект в окне. С зажатым Shift он вращается.</small>`
@@ -737,12 +742,12 @@ function moGrid() {
       (moGroup === "Все" ||
         moGroup === group ||
         (moGroup === "★" && db.artFav?.includes(k))) &&
-      (n + " " + k).toLowerCase().includes(moSearch.trim().toLowerCase())
+      vanillaMatch(k,moSearch)
     );
   });
   return (
     entries
-      .slice(0, 320)
+      .slice(0, 2000)
       .map((k) => {
         const row = moRow(k),
           img =
@@ -769,16 +774,16 @@ function motionPage(p) {
       ...new Set(vaultKeys(moCatalog).map((k) => moRow(k)[1])),
     ],
     editing = moEditing && p.fx?.includes(moEditing);
-  return `<div class="studioBar between"><div class="row">${B("cx_presets", "Сцены", "spark", "mini on")}${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (mo.obj === "skin" ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Мои сцены", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
+  return `<div class="studioBar between"><div class="row">${B("cx_presets", "Сцены", "spark", "mini on")}${B("mo_no", "Текст", "pen", "mini " + (!mo.obj ? "on" : "ghost"))}${B("mo_skin", "Мой скин", "box", "mini " + (humanoid(mo.obj) ? "on" : "ghost"))}${B("pic_plates", "Фоны", "image", "mini ghost")}${B("mo_saved", "Мои сцены", "folder", "mini ghost")}${Q("mo_reset", "loop", "Сбросить сцену")}</div>
  <div class="tools">${B("mo_save", "Сохранить", "save", "mini")}${B("mo_export", "Скачать", "dl", "mini")}${B("mo_apply", editing ? "Обновить слой" : "В монтаж · " + clock(playHead), "plus", "primary mini")}</div></div>
  <section class="motionStudio">
  <div class="moShelf"><div class="between"><h3>Модели <small>${vaultKeys(moCatalog).length}</small></h3>${Q("nav:vault", "box", "Коллекция Minecraft")}${B("mo_import", "Импорт", "plus", "mini ghost", "Импортировать PNG, JPG, WebP или GLB")}</div>
  <select id="moCatalog" aria-label="Коллекция">${vaultSelect(moCatalog)}</select><input type="search" id="moSearch" placeholder="Поиск модели…" value="${esc(moSearch)}"><div class="chips">${cats.map((n) => B("mo_group:" + n, n, "", "mini " + (moGroup === n ? "on" : "ghost"))).join("")}</div>
  <div class="moTiles">${moGrid()}</div><div class="between">${B("nav:room", "К таймлайну", "prev", "mini ghost")}${Q("mo_credits", "link", "Источники и лицензии")}</div></div>
- <div class="moSpace"><div class="between"><div class="row">${mo.obj && mo.obj !== "skin" ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${mo.obj === "skin" ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
+ <div class="moSpace"><div class="between"><div class="row">${mo.obj && !humanoid(mo.obj) ? B("mo_fav", "", "star", "mini ghost " + (db.artFav?.includes(mo.obj) ? "gold" : ""), "В избранное") : ""}<b>${esc(mo.obj ? moRow(mo.obj)[0] : mo.track ? "Полоса целей" : mo.gif ? "GIF" : flatLabel(mo.photo) || (mo.sky ? sceneSkies[mo.sky] : "Только текст"))}</b></div><div class="tools">${humanoid(mo.obj) ? B("mo_upload", "Сменить скин", "folder", "mini") : ""}${Q("mo_bg", "image", "Сменить фон просмотра")}</div></div>
  <div class="moView bg${moBg}"><canvas id="moCanvas"></canvas><div id="moStatus"></div></div>
  <div class="transport row">${Q("mo_play", moPlaying ? "pause" : "play", "Пауза или пуск")}<input type="range" id="moScrub" min="0" max="${sceneLength(mo)}" step=".01" value="${moTime}"><small id="moClock"></small>${Q("mo_again", "loop", "Сначала")}</div>
- ${keyBar()}<div class="between"><b>Оформление</b><small>${mo.obj === "skin" ? "Действия во вкладке «Модель»" : "Перетаскивай текст и предмет"}</small></div>
+ ${keyBar()}<div class="between"><b>Оформление</b><small>${humanoid(mo.obj) ? "Действия во вкладке «Модель»" : "Перетаскивай текст и предмет"}</small></div>
  <div class="styleGrid">${moPresets.map(([n, s, e, c, a], i) => `<button data-a="mo_preset:${i}" class="moSample s${s} ${mo.style === i ? "picked" : ""}" style="--ink:${c};--accent:${a}">${n}</button>`).join("")}</div>
  </div>
  <div class="moRight">${moInspector()}</div></section><input type="file" id="moHandFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" id="moFile" hidden accept=".glb,image/png,image/jpeg,image/webp"><input type="file" hidden id="moSkinFile" accept="image/png,image/webp">`;
@@ -826,7 +831,7 @@ function moAim() {
   mo.keys = [];
   mo.burst = 0;
   mo.roll = 0;
-  if (mo.obj === "skin") {
+  if (humanoid(mo.obj)) {
     Object.assign(mo, {
       spin: 4,
       tilt: 0,
@@ -916,7 +921,7 @@ function moBindInputs() {
     }
     if (key === "power" || key === "fxColor") moRestart();
     if (keyProps.includes(key) && mo.keys?.length) rememberPose();
-    if (key === "pose" && mo.obj === "skin") {
+    if (key === "pose" && humanoid(mo.obj)) {
       if (mo.rig) return moUpdate();
       moAim();
       return moUpdate();
@@ -964,9 +969,10 @@ function motionBind() {
       moGroup = "Все";
       moUpdate(false);
     };
+    motionPreviews();
     $("#moSearch").oninput = (e) => {
       moSearch = e.target.value;
-      html(".moTiles", moGrid());
+      html(".moTiles", moGrid());motionPreviews();
     };
   }
   $("#moScrub").oninput = (e) => {
@@ -993,7 +999,7 @@ function motionBind() {
       fill("#moStatus", "");
       if (mo.obj === "skin" && !moSkin && !db.ownSkin)
         fill(".moSpace .between .row b", "Демо-скин");
-      if (clips?.length && mo.obj !== "skin")
+      if (clips?.length && !humanoid(mo.obj))
         html(
           "#moClip",
           moSelect("pose", "Действие модели", ["Авто", ...clips]),
@@ -1201,7 +1207,7 @@ async function moImport(file, isSkin, processed = false, equip = false) {
     mime: glb ? "model/gltf-binary" : file.type,
     preview,
   };
-  if (equip && mo.obj === "skin") {
+  if (equip && humanoid(mo.obj)) {
     Object.assign(mo, {
       hand: id,
       gripScale: 65,
@@ -1242,7 +1248,7 @@ async function motionAction(k, x) {
           yaw: x === "glide" ? 0 : -22,
           enter: 0.32,
         });
-      if (mcInfo(x)) {
+      if (mcInfo(x) && !humanoid(x)) {
         mo.burst = defaultMove(x);
         mo.power = 100;
         mo.fxColor = palettes[mo.burst];
@@ -1393,7 +1399,7 @@ async function motionAction(k, x) {
       p.fx ??= [];
       edCheckpoint();
       const f = {
-        type: "motion",
+        id:uid(),type: "motion",
         i: 0,
         mine: "",
         file: videoProject === p.id ? mediaName : "",

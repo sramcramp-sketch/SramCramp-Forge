@@ -5,15 +5,15 @@ const mcFiles = new Map(),
   mcCustom = {},
   mcPersonal = {},
   mcPreview = new Map();
-const craftAll = () => ({ ...mcPersonal, ...mcCustom, ...javaObjects });
+const craftAll = () => ({ ...vanilla, ...mcPersonal, ...mcCustom, ...javaObjects });
 const mcInfo = (key) =>
-  Object.hasOwn(javaObjects, key)
+  vanilla[key] || vanilla[legacyVanilla[key]] || (Object.hasOwn(javaObjects, key)
     ? javaObjects[key]
     : Object.hasOwn(mcPersonal, key)
       ? mcPersonal[key]
       : Object.hasOwn(mcCustom, key)
         ? mcCustom[key]
-        : null;
+        : null);
 const mcRow = (key) => {
   let entry = mcInfo(key);
   return entry && [entry.name, entry.group];
@@ -32,6 +32,7 @@ function personalPixels(csv) {
   return canvas.toDataURL();
 }
 async function mcLoad() {
+  try { await loadVanilla() } catch(e){ console.warn("Minecraft", e) }
   try {
     const raw = await (await fetch("personal")).text();
     if (raw) {
@@ -75,7 +76,7 @@ async function mcTexture(tag) {
     if (!data) throw Error("Для этого тотема выбери свой скин 64×64");
     return data;
   }
-  if (tag.startsWith("collection/")) return tag;
+  if (tag.startsWith("vanilla/") || tag.startsWith("collection/")) return tag;
   if (mcTex.has(tag)) return mcTex.get(tag);
   const [offset, length] = javaTextures[tag],
     chunks = [];
@@ -103,7 +104,10 @@ async function mcEnsure(key) {
   const item = mcInfo(key);
   if (!item) throw Error("Загрузи нужный ресурс-пак");
   let node;
-  if (item.cube) {
+  if(humanoid(legacyVanilla[key]||key)){
+   const custom=bodyParts(item);
+   node={rig:custom?"custom":/zombie|husk|drowned|frostbite/.test(item.id)?"zombie":"skeleton",skin:isResident({obj:key})?await villageSheet({obj:key}):await performerTexture(item),custom};
+  } else if (item.cube) {
     const sides = ["east", "west", "up", "down", "south", "north"];
     const textures = ["#right", "#right", "#top", "#top", "#left", "#left"];
     const faces = Object.fromEntries(
@@ -122,13 +126,14 @@ async function mcEnsure(key) {
       Object.entries(item.maps).map(async ([name, [tag, period]]) => {
         sources[name] = {
           url: await mcTexture(tag),
-          period,
+          period,translucent:name==="#shell",
+          tint:item.vanilla&&/grass_block_top|grass_block_side_overlay|leaves|grass_bottom|grass_top|short_grass|fern|vine/.test(tag)?0x8db952:null,
           glow: item.group === "Булавы" && !!period,
         };
       }),
     );
     node = {
-      elements: item.elements,
+      elements: item.elements, mob:key.startsWith("van_mob_")?item.id:"",
       sources,
       front:
         item.front ??
@@ -142,7 +147,7 @@ async function mcEnsure(key) {
     const uri = item.src || (await mcTexture(item.sprite[0]));
     node = {
       src: uri,
-      block: item.group === "Блоки",
+      block: item.group === "Блоки" && !item.vanilla,
       period: item.sprite?.[1] || 0,
     };
   }
@@ -173,7 +178,7 @@ function mcThumb(key) {
   return (
     mcPreview.get(key) ||
     a.thumb ||
-    (typeof mcThumbs !== "undefined" && mcThumbs[key]) ||
+    (!a.vanilla && typeof mcThumbs !== "undefined" && mcThumbs[key]) ||
     a.src ||
     ""
   );
@@ -206,6 +211,7 @@ function mcSource(key) {
     };
   const a = mcInfo(key);
   if (a) {
+    if(a.vanilla) return {author:"Minecraft "+gameVersion, title:a.name, license:"Локальный клиент"};
     if (a.personal)
       return {
         author: "Личный материал",

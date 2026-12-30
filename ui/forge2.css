@@ -1,0 +1,1434 @@
+/* Forge 2 · editing workspace */
+body[data-page18],
+body[data-page18].nocturne {
+  --bg: #101318;
+  --card: #191e26;
+  --surface: #191e26;
+  --stroke: #303742;
+  --muted: #a5afc2;
+  --edge18: #ffffff14;
+  --mint: #78decb;
+  --ink: #f4f6fb;
+  --iris: #b1a2fc;
+  --panel: 206px;
+  --gap: clamp(14px, 1.65vw, 30px);
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.48 Man,
+    "Segoe UI",
+    sans-serif;
+}
+body[data-page18].nocturne {
+  --bg: #111119;
+  --card: #1b1b27;
+  --surface: #191926;
+  --stroke: #373646;
+}
+body[data-page18].thinSide {
+  --panel: 62px;
+}
+body[data-page18] #side {
+  padding: 10px 12px 14px;
+  background: #14171f;
+  border-right: 1px solid #2a2e39;
+  gap: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+body[data-page18] #side .brand {
+  padding: 4px 6px 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+body[data-page18] #side .brand b {
+  font: 700 20px Os;
+  letter-spacing: 1.6px;
+  color: #faf8ff;
+}
+body[data-page18] #side .brand img {
+  width: 37px;
+  height: 37px;
+}
+body[data-page18] #side .brand small {
+  font: 700 11px Man;
+  border: none;
+  background: #37344c;
+  border-radius: 5px;
+  color: #d2c8ff;
+}
+body[data-page18] #side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+body[data-page18] #side nav :is(button, summary) {
+  position: relative;
+  font-size: 13px;
+  border: 0;
+  border-radius: 7px;
+  min-height: 35px;
+  padding: 8px 11px;
+  gap: 11px;
+  color: #bcc3d4;
+  background: none;
+}
+body[data-page18] #side nav button.on {
+  background: #383252;
+  color: #e4ddff;
+  border: 0;
+}
+body[data-page18] #side nav button.on:before,
+body[data-page18] #side nav button:after {
+  display: none;
+}
+body[data-page18] #side nav button.on svg,
+body[data-page18] #side nav [data-a="nav:chat2"] svg {
+  color: #c4b5ff;
+}
+body[data-page18] #side nav [data-a="nav:sequence2"] svg {
+  color: var(--mint);
+}
+body[data-page18] #side nav .navtitle {
+  font: 700 11px Man;
+  text-transform: none;
+  color: #939cb4;
+  letter-spacing: 0.1px;
+  padding: 12px 10px 4px;
+  margin: 6px 0 0;
+  border-top: 1px solid #ffffff12;
+}
+body[data-page18] #side nav details {
+  border: 0;
+  margin: 0;
+}
+body[data-page18] #side nav details button {
+  padding-left: 24px;
+}
+body[data-page18].thinSide #side {
+  padding-inline: 7px;
+}
+body[data-page18].thinSide #side nav button {
+  padding: 7px;
+  justify-content: center;
+}
+body[data-page18].thinSide #side :is(.brand small, .brand b, summary) {
+  display: none;
+}
+body[data-page18] #body header {
+  height: 62px;
+  min-height: 62px;
+  background: #14171ff5;
+  border-color: #ffffff12;
+  gap: 12px;
+  box-shadow: none;
+  padding-inline: var(--gap);
+}
+body[data-page18] #body header .deskTitle span {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+body[data-page18] #body header .deskTitle small {
+  display: none;
+}
+body[data-page18] #body header .fProject {
+  max-width: 20vw;
+  font-size: 12px;
+  min-width: 0;
+  background: #ffffff06;
+}
+.fProject span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+body[data-page18] #body main {
+  padding-top: 20px;
+  gap: 16px;
+}
+body[data-page18]
+  #body
+  main
+  :is(
+    .box,
+    .panel,
+    .edSide,
+    .edBoard,
+    .nview,
+    .ncard,
+    .planMain,
+    .dayPanel,
+    .edScreen,
+    .todayDesk,
+    .campaign,
+    .deskCuts,
+    .glPanel,
+    .moRight,
+    .moLeft,
+    .assetTile,
+    .stCard,
+    .scene,
+    .sessionClock,
+    .dCollection,
+    .week18,
+    .timeline,
+    .dLevel,
+    .projectCard,
+    .moStage,
+    .goalStage,
+    .dayCell,
+    .edTrack,
+    .deskCard,
+    .sectionCard,
+    .listCard,
+    .vCard,
+    .sCard,
+    .card,
+    .stat,
+    .scriptBoard,
+    .brandPanel
+  ),
+body[data-page18] #pop {
+  border: 1px solid var(--stroke);
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: none;
+}
+body[data-page18] #body :is(main, header) button,
+body[data-page18] #pop button {
+  border-radius: 7px;
+  box-shadow: none;
+  letter-spacing: 0;
+}
+body[data-page18] :is(#body, #pop) :is(button.primary, .focusBtn) {
+  background: var(--iris);
+  color: #171324;
+  border: 1px solid #dddaff38;
+  box-shadow: none;
+  border-radius: 7px;
+}
+body[data-page18] :is(#body, #pop) button.primary:hover {
+  background: #ccc1ff;
+}
+body[data-page18]
+  #body
+  main
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="range"],
+      [type="radio"],
+      [type="color"]
+    ),
+    select,
+    textarea
+  ),
+body[data-page18]
+  #pop
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="range"],
+      [type="radio"],
+      [type="color"]
+    ),
+    select,
+    textarea
+  ) {
+  background-color: #10131a;
+  border: 1px solid #343946;
+  border-radius: 7px;
+  color: var(--ink);
+  box-shadow: none;
+}
+body[data-page18] #body main .rail18 {
+  padding: 0 0 8px;
+  gap: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  background: transparent;
+}
+body[data-page18] #body .rail18 button.on {
+  background: #302d49;
+  color: #d4cbff;
+  border-color: #585177;
+}
+body[data-page18] #pop {
+  padding: 23px;
+}
+body[data-page18] #pop::backdrop {
+  background: #050811bb;
+  backdrop-filter: blur(6px);
+}
+body[data-page18] :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.fHome {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(295px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.fHome > *,
+#forge2 * {
+  min-width: 0;
+}
+.fHome h2 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+.fHome .fBanner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  min-height: 286px;
+  height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(20px, 2.4vw, 48px);
+  background:
+    linear-gradient(90deg, #12131ff5 0%, #151426bf 45%, transparent 100%),
+    url(nocturne.webp) 62% 35% / cover;
+  border: 1px solid #464058;
+}
+.fHome .fBanner.fActor {
+  background: linear-gradient(100deg, #181a2b 25%, #29234a 66%, #5f437e);
+}
+.fHome .fLead {
+  position: relative;
+  z-index: 2;
+  max-width: 83%;
+  pointer-events: none;
+}
+.fLead button {
+  pointer-events: auto;
+}
+.fLead > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #dfdbf6;
+}
+.fLead i {
+  width: 4px;
+  height: 4px;
+  background: var(--mint);
+  border-radius: 50%;
+}
+.fHome .fLead h2 {
+  font: 700 clamp(29px, 3vw, 54px)/1.13 Os;
+  letter-spacing: -0.7px;
+  margin: 15px 0;
+  color: white;
+  text-wrap: balance;
+}
+.fHome .fLead p {
+  max-width: 440px;
+  font-size: 14px;
+  color: #dcdeec;
+  margin-bottom: 24px;
+}
+.fHome .fLead button {
+  min-height: 39px;
+  padding: 8px 12px;
+}
+.fHome .dCharacter {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40%;
+  height: 100%;
+  border: 0;
+  background: none;
+  display: none;
+}
+.fHome .fActor .dCharacter {
+  display: block;
+}
+.fHome .dCharacter canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.fHome .fToday .todayDesk {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.fToday .dWeek {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.fToday .dChip {
+  padding: 5px 1px;
+  display: grid;
+  gap: 3px;
+}
+.fToday .dChip.hot {
+  background: #383252;
+  border-color: #998ad4;
+}
+.fPath,
+.fProduction,
+.fInsert {
+  background: var(--card);
+  border-radius: 11px;
+  border: 1px solid var(--stroke);
+  padding: 16px 19px;
+}
+.fPath {
+  grid-column: 1/-1;
+}
+.fPath > div + div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 13px;
+  gap: 4px;
+}
+.fHome .fPath > div + div button {
+  font-size: 12px;
+  flex-direction: column;
+  gap: 7px;
+  background: none;
+  border: 0;
+  position: relative;
+  padding: 4px;
+  color: #b9bfd2;
+}
+.fPath button i {
+  border-radius: 9px;
+  background: #2c3240;
+  color: #d6dbee;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.fPath button.passed i {
+  color: var(--mint);
+  background: #193e3e;
+}
+.fPath button.nextStep i {
+  color: #1a1626;
+  background: var(--iris);
+}
+.fPath button:not(:last-child) i:after {
+  content: "";
+  position: absolute;
+  left: calc(50% + 24px);
+  top: 20px;
+  width: calc(100% - 44px);
+  height: 1px;
+  background: #414758;
+}
+.fHome .fProduction > button {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  padding: 14px 5px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #ffffff10;
+  gap: 14px;
+}
+.fHome .fProduction > button span {
+  margin-left: auto;
+  color: var(--muted);
+}
+.fHome .fProduction > button:first-of-type {
+  margin-top: 8px;
+}
+.fHome .fProduction > button:hover,
+.fHome .fPath > div + div button:hover {
+  background: #ffffff09;
+}
+.fHome .fProduction > button svg:first-child {
+  color: var(--mint);
+}
+.fInsert .dRoll {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.fInsert .cutPick {
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+}
+.fInsert .vThumb {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+}
+.fInsert .vThumb > * {
+  max-width: 100%;
+  max-height: 100%;
+}
+@media (max-width: 1120px) {
+  body[data-page18] #body header .fProject {
+    display: none;
+  }
+  .fHome {
+    grid-template-columns: 1fr 310px;
+  }
+  .fHome .fLead {
+    max-width: 100%;
+  }
+}
+@media (max-width: 880px) {
+  .fHome {
+    grid-template-columns: 100%;
+  }
+  .fPath > div + div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .fPath i:after {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .fPath > div + div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fHome .fBanner {
+    padding: 12px;
+  }
+  .fInsert .dRoll {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.fHome .fToday .todayDesk {
+  grid-template-columns: 100%;
+  width: 100%;
+  justify-content: stretch;
+}
+.fHome .fToday .todayDesk > * {
+  width: 100%;
+  max-width: none;
+  grid-column: 1;
+}
+body:is([data-page18="sequence2"], [data-page18="chat2"]) #body main {
+  padding: 10px;
+  max-width: none;
+  display: block;
+}
+#forge2 {
+  height: calc(100dvh - 82px);
+  min-height: 685px;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr) 205px 26px;
+  gap: 8px;
+  --rim: #303440;
+  --base: #191d26;
+  --soft: #242a35;
+  --muted: #a9b3c9;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#forge2 [hidden],
+#forge2:not(.fBusy) [data-two="cancel"] {
+  display: none !important;
+}
+#forge2 button,
+#forge2 select,
+#forge2 input:not([type="range"], [type="checkbox"]) {
+  min-height: 30px;
+  font: 700 12px/1.3 Man;
+  border-radius: 6px;
+  gap: 6px;
+  padding: 7px 10px;
+  white-space: nowrap;
+  min-width: 0;
+}
+#forge2 button:not(.primary) {
+  background: var(--soft);
+  border: 1px solid #ffffff0f;
+  color: #dee4f3;
+}
+#forge2 button:not(.primary):hover {
+  background: #363e4e;
+  color: white;
+}
+#forge2 :is(button, .fBar) svg.ic {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+#forge2 button.fIcon {
+  background: none;
+  border-color: transparent;
+  padding: 6px;
+  min-width: 30px;
+}
+#forge2 select {
+  width: auto;
+  cursor: pointer;
+}
+#forge2 input[type="checkbox"] {
+  accent-color: var(--iris);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+#forge2 label {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 7px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #c3cce0;
+}
+#forge2 small {
+  font: 12px/1.45 Man;
+  color: var(--muted);
+}
+.fHead,
+.fHead > div,
+.fTools,
+.fControls,
+.fChatHead,
+.fStatus,
+.fContext,
+.fSend,
+.fTabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fHead,
+.fSend,
+.fContext {
+  justify-content: space-between;
+}
+#forge2 .fHead {
+  padding: 0 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#forge2 .fHead > div {
+  flex-shrink: 0;
+}
+#forge2 .fBody {
+  display: grid;
+  grid-template-columns: clamp(210px, 17vw, 310px) minmax(0, 1fr) clamp(
+      305px,
+      23vw,
+      435px
+    );
+  gap: 8px;
+  min-height: 0;
+}
+#forge2.fDirector .fBody {
+  grid-template-columns: minmax(0, 1fr) minmax(370px, 46%);
+}
+#forge2.fDirector .fLeft,
+#forge2.fNoChat .fChat,
+#forge2.fDirector [data-two="chat"] {
+  display: none;
+}
+#forge2.fNoChat .fBody {
+  grid-template-columns: clamp(220px, 19vw, 340px) minmax(0, 1fr);
+}
+.fLeft,
+.fPlayer,
+.fChat,
+.fBottom {
+  background: var(--base);
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 0;
+  display: grid;
+}
+.fLeft {
+  grid-template-rows: 42px minmax(0, 1fr);
+}
+.fTabs,
+.fChatHead,
+.fTools {
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--rim);
+  gap: 3px;
+}
+#forge2 .fTabs button {
+  background: none;
+  border: 0;
+  padding: 7px;
+  color: var(--muted);
+  flex: 1;
+}
+#forge2 .fTabs button.fOn {
+  color: #e4ddff;
+  background: #36314f;
+}
+#forge2 :is(.fLibrary, .fMessages, .fTracks, .fScroll, .fTools, .fCompose) {
+  scrollbar-color: #485263 transparent;
+  scrollbar-width: thin;
+}
+.fLibrary,
+.fMessages {
+  padding: 12px;
+  overflow: auto;
+  min-height: 0;
+}
+.fFiles,
+.fBinEnd,
+.fProps,
+.fWords {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fProps,
+.fWords {
+  margin: 0;
+  gap: 10px;
+}
+.fProps label {
+  justify-content: space-between;
+}
+#forge2 .fProps input[type="number"] {
+  width: 46%;
+}
+#forge2 .fProps textarea,
+#forge2 .fWords textarea,
+#forge2 #fAsk {
+  font: 13px/1.48 Man;
+  resize: vertical;
+  min-height: 52px;
+  padding: 9px;
+}
+.fFile {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+#forge2 .fFile > button:first-child {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 5px;
+  gap: 8px;
+}
+.fFile img {
+  width: 57px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.fFile span,
+.fFile small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#forge2 .fFile small {
+  font-size: 10px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.fPlayer {
+  grid-template-rows: minmax(0, 1fr) 46px;
+  place-items: center;
+  background: #090b10;
+  container-type: size;
+}
+.fStage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  width: min(100cqw, calc((100cqh - 46px) * (var(--ratio))));
+  aspect-ratio: var(--ratio);
+  max-height: 100%;
+  container-type: inline-size;
+}
+.fStage :is(video, img),
+#fOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: #090b10;
+}
+#fOverlay {
+  background: none;
+  display: block;
+  text-align: center;
+  line-height: 1.2;
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  text-shadow:
+    0 1px 3px #000,
+    -1px -1px 2px #000;
+  font-size: min(5.5cqw, 3.2cqh);
+}
+#fOverlay > * {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+}
+#fOverlay b {
+  bottom: 73%;
+  color: #ffe899;
+}
+#fOverlay span {
+  bottom: 12%;
+  color: white;
+}
+.fEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.fEmpty > svg {
+  width: 52px;
+  height: 52px;
+  color: var(--iris);
+}
+.fEmpty p,
+.fEmpty h2 {
+  margin: 0;
+}
+.fEmpty p {
+  color: var(--muted);
+}
+.fControls {
+  width: 100%;
+  justify-content: center;
+  background: var(--base);
+  height: 46px;
+  padding: 0 8px;
+  gap: 2px;
+}
+.fControls span {
+  font:
+    12px Consolas,
+    monospace;
+  white-space: nowrap;
+}
+#fTime {
+  margin-right: auto;
+  color: var(--mint);
+}
+#fEnd {
+  margin: 0 auto 0 5px;
+  color: var(--muted);
+}
+#forge2 [data-two="play"] {
+  background: var(--mint);
+  color: #10231f;
+  border-radius: 50%;
+}
+.fChat {
+  grid-template-rows: 42px minmax(0, 1fr) auto;
+}
+.fChatHead {
+  padding-inline: 13px;
+  gap: 7px;
+}
+.fChatHead > svg,
+.fIntro > svg {
+  color: var(--iris);
+}
+.fChatHead b {
+  margin-right: auto;
+}
+#forge2 .fChatHead button {
+  padding: 4px;
+  background: none;
+  border: 0;
+}
+.fMessages {
+  user-select: text;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fIntro {
+  padding: 6px 3px 0;
+}
+.fIntro > svg {
+  width: 29px;
+  height: 29px;
+}
+.fIntro :is(h3, p) {
+  margin: 5px 0 10px;
+  line-height: 1.55;
+}
+.fIntro p {
+  color: var(--muted);
+}
+#forge2 .fIntro button {
+  display: flex;
+  margin-top: 5px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  color: #d7d2ef;
+  background: #262739;
+}
+.fMessage {
+  border-left: 2px solid var(--iris);
+  padding: 4px 8px;
+  line-height: 1.55;
+  user-select: text;
+}
+.fMessage > div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.fMessage.fUser {
+  margin-left: 15px;
+  background: #282c3a;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px;
+}
+.fMessage summary {
+  color: var(--mint);
+  cursor: pointer;
+}
+.fMessage details {
+  margin-bottom: 10px;
+}
+.fCompose {
+  padding: 9px 11px;
+  border-top: 1px solid var(--rim);
+  display: grid;
+  gap: 6px;
+  overflow: auto;
+  max-height: 230px;
+}
+#forge2 .fContext select {
+  flex: 1;
+  padding: 5px;
+}
+#forge2 .fCompose small {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+#forge2 .fCompose label {
+  font-size: 11px;
+}
+#forge2 #fAsk {
+  resize: none;
+  width: 100%;
+}
+#forge2.fDirector #fAsk {
+  min-height: 76px;
+}
+#forge2 [data-two="send"] {
+  background: var(--iris);
+  color: #1a1725;
+  width: 39px;
+}
+.fBottom {
+  grid-template-rows: 42px minmax(0, 1fr);
+}
+#forge2 .fTools {
+  padding: 3px 8px;
+  overflow-x: auto;
+}
+#forge2 .fTools button {
+  border: 0;
+  background: transparent;
+}
+#forge2 #fZoom {
+  width: 100px;
+  accent-color: var(--iris);
+  flex-shrink: 0;
+}
+.fScroll {
+  overflow: auto;
+  position: relative;
+}
+.fTracks {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+  background: #11151c;
+}
+.fRule {
+  height: 26px;
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  background: repeating-linear-gradient(
+      90deg,
+      #363c48 0 1px,
+      transparent 1px 2%
+    )
+    bottom left/100% 5px no-repeat;
+}
+.fRule > span {
+  position: absolute;
+  color: #a6aec2;
+  font: 11px/20px Consolas;
+  padding-left: 4px;
+}
+#forge2 .fRule button {
+  position: absolute;
+  background: #433422;
+  color: #ffdf8a;
+  min-height: 22px;
+  padding: 2px;
+  z-index: 2;
+}
+.fLane {
+  position: relative;
+  min-width: 100%;
+  border-top: 1px solid #303844;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1px),
+    #ffffff05 calc(10% - 1px) 10%
+  );
+}
+.fLane small {
+  line-height: 30px;
+  position: sticky;
+  left: 10px;
+}
+#forge2 button.fBar {
+  position: absolute;
+  min-height: 0;
+  height: 28px;
+  display: flex;
+  border: 1px solid #8e73d5;
+  background: #443b65;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 0;
+  justify-content: start;
+  overflow: hidden;
+  cursor: grab;
+}
+#forge2 .fLane1 button.fBar {
+  height: 46px;
+  background: #243f5d;
+  border-color: #407aa1;
+}
+#forge2 .fLane2 button.fBar {
+  background: #184740;
+  border-color: #369586;
+}
+#forge2 .fLane button.fSelected {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.fBar span {
+  padding: 0 9px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  z-index: 1;
+}
+.fBar img {
+  height: 100%;
+  width: 76px;
+  object-fit: cover;
+  pointer-events: none;
+}
+.fBar svg {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 62%;
+  stroke: #98eeff69;
+}
+.fCursor {
+  width: 2px;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  background: #ff92b9;
+  z-index: 3;
+  pointer-events: none;
+  transform: translateX(-1px);
+}
+.fCursor:before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 0;
+  border: 5px solid transparent;
+  border-top: 10px solid #ff92b9;
+}
+.fStatus {
+  font-size: 12px;
+  color: #c7cfe0;
+  overflow: hidden;
+}
+#fInfo {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+.fStatus progress {
+  width: 20%;
+  accent-color: var(--mint);
+}
+#forge2 .fStatus button {
+  min-height: 24px;
+  padding: 3px 7px;
+}
+@media (min-width: 1600px) and (min-height: 1000px) {
+  #forge2 {
+    grid-template-rows: 42px minmax(0, 1fr) 238px 28px;
+  }
+  .fLane {
+    margin-bottom: 7px;
+  }
+}
+@media (max-height: 820px) {
+  #forge2 {
+    grid-template-rows: 36px minmax(0, 1fr) 195px 24px;
+    min-height: 642px;
+  }
+  .fCompose {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .fIntro > svg {
+    display: none;
+  }
+  .fIntro p {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1230px) {
+  #forge2 .fBody {
+    grid-template-columns: 200px minmax(0, 1fr) 285px;
+  }
+  .fControls {
+    gap: 0;
+  }
+  #forge2 .fTabs {
+    padding: 3px;
+  }
+  #forge2 .fTabs button {
+    padding-inline: 3px;
+  }
+  .fControls span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1020px) {
+  #forge2 .fBody {
+    grid-template-columns: 185px minmax(0, 1fr) 266px;
+  }
+  #forge2 .fBody .fControls [data-two="prev"],
+  #forge2 .fBody .fControls [data-two="next"] {
+    display: none;
+  }
+}
+@media (max-width: 810px) {
+  #forge2 {
+    height: auto;
+    grid-template-rows: 48px auto 210px 36px;
+  }
+  #forge2 .fBody,
+  #forge2.fDirector .fBody,
+  #forge2.fNoChat .fBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fPlayer {
+    grid-row: 1;
+    height: 390px;
+  }
+  .fLeft {
+    height: 255px;
+  }
+  .fChat {
+    height: 500px;
+  }
+  .fHead > div {
+    flex: none;
+  }
+  .fTools > * {
+    flex-shrink: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+body[data-page18] #body .fShelf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+}
+body[data-page18] #body .fShelf button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+body[data-page18] #body .fShelf button[data-a="nav:chat2"]:last-child {
+  color: #d8ceff;
+}
+.fStrip {
+  display: flex;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  min-height: 110px;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, #131725bb, transparent),
+    url(nocturne.webp) center 30% / cover;
+}
+.fStrip img {
+  flex: 1;
+  min-width: 0;
+  object-fit: cover;
+  height: 110px;
+}
+.fStrip b {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  background: #111426d6;
+}
+#forge2 .fContext select {
+  width: 0;
+}
+#forge2 .fCompose {
+  max-height: 254px;
+}
+#forge2 .fCompose [data-two="send"] {
+  background: var(--iris);
+  color: #171324;
+  border: 0;
+}
+#forge2 .fControls [data-two="play"] {
+  background: var(--mint);
+  color: #10231f;
+  border-radius: 50%;
+}
+#forge2 .fControls [data-two="play"]:hover,
+#forge2 .fCompose [data-two="send"]:hover {
+  background: #e8e4ff;
+}
+body[data-page18] #body .fHome .fToday .todayDesk {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+body[data-page18] .fToday .dWeek {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: 100%;
+}
+body[data-page18] .fToday .dChip {
+  width: auto;
+  min-width: 0;
+}
+body[data-page18] #body main :is(.label, .navtitle, .tag) {
+  letter-spacing: 0.1px;
+  text-transform: none;
+  font-weight: 700;
+  font-size: 12px;
+}
+body[data-page18]
+  #body
+  :is(main, header)
+  :is(.wrap, .tools)
+  button:not(.primary, .on, .ghost) {
+  background: #252a35;
+  border-color: #393e4d;
+}
+body[data-page18] #body :is(main, header) :is(.wrap, .tools) button:hover {
+  border-color: var(--iris);
+}
+body[data-page18]
+  #body
+  main
+  :is(.scene textarea, .scene input:not([type="checkbox"])) {
+  padding: 10px;
+  border-color: transparent;
+  background: #11141c;
+}
+body[data-page18] #body main .scene textarea:focus {
+  border-color: var(--iris);
+}
+body[data-page18] #body #forge2 .fPlayer .fStage {
+  border-radius: 0;
+}
+@media (max-height: 820px) {
+  #forge2 {
+    min-height: 638px;
+  }
+  #forge2 .fCompose {
+    max-height: 204px;
+  }
+  #forge2 .fCompose #fAsk {
+    min-height: 40px;
+    height: 44px;
+    padding: 4px 7px;
+  }
+  #forge2 .fCompose small {
+    line-height: 1.18;
+    font-size: 10px;
+  }
+}
+@media (max-width: 1180px) {
+  #forge2 .fContext select {
+    font-size: 11px;
+  }
+}
+
+#fQueue[hidden] {
+  display: none !important;
+}
+#body #fQueue {
+  color: var(--mint);
+  background: #193433;
+  border-color: #2a5251;
+  white-space: nowrap;
+  min-width: 76px;
+  padding: 7px;
+}
+#body header:has(#fQueue:not([hidden])) .fProject {
+  display: none;
+}
+#forge2 .fBusy [data-two="send"] {
+  opacity: 0.6;
+}
+
+#fThinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c5b9ff;
+  font-size: 12px;
+}
+#fThinking span {
+  flex: 1;
+}
+#fThinking .ic {
+  flex-shrink: 0;
+}
+#forge2.fBusy .fCompose [data-two="send"] {
+  opacity: 0.55;
+}
+#forge2 .fChatHead [data-a="nav:chat2"],
+#forge2 .fChatHead [data-a="nav:sequence2"] {
+  width: 28px;
+  height: 28px;
+}
+
+#forge2 .fBar:hover::before,
+#forge2 .fBar:hover::after {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 2;
+  background: #e0dfff77;
+  border-radius: 3px;
+}
+#forge2 .fBar:hover::after {
+  left: auto;
+  right: 0;
+}
+#forge2 .fBar {
+  touch-action: none;
+}
+
+#forge2 .fSend .d21Mode {
+  padding-inline: 7px;
+  gap: 4px;
+  font-size: 11px;
+}
+#forge2 .fSend .d21Mode.d21Active {
+  background: #193c3b;
+  color: #81f5df;
+  border-color: #33796f;
+}
+#forge2 .fSend label {
+  margin-right: auto;
+  white-space: nowrap;
+}
+#forge2 .d21Trace small {
+  display: block;
+  color: #b8c2db;
+  padding: 3px 0;
+}
+#forge2 .d21Trace summary {
+  font-size: 12px;
+}
+#d21Progress {
+  white-space: pre-wrap;
+  color: var(--mint);
+  line-height: 1.55;
+  border-left: 2px solid currentColor;
+  padding-left: 9px;
+  font-size: 12px;
+}
+#pop .d21Config {
+  display: grid;
+  gap: 12px;
+}
+#pop .d21Config label {
+  font: 700 14px Man;
+  letter-spacing: 0;
+  text-transform: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f5f6fb;
+}
+#pop .d21Config input[type="number"] {
+  width: 90px;
+  margin-left: auto;
+}
+#pop .d21Config input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #b1a2fc;
+}
+#pop .d21Config p {
+  font-size: 13px;
+  color: #c0cce3;
+  margin: 0 0 8px;
+}
+@media (max-width: 1220px) {
+  #forge2 .fSend .d21Mode svg {
+    display: none;
+  }
+  #forge2 .fSend {
+    gap: 3px;
+  }
+}

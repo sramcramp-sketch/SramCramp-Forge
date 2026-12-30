@@ -1,0 +1,592 @@
+/* NOCTURNE 1.6. Quiet work surfaces keep the colours of the footage legible. */
+body.nocturne {
+  --bg: #0e1017;
+  --card: #181b26;
+  --surface: #191d28;
+  --stroke: #303543;
+  --edge: 1px solid #303543;
+  --muted: #a9b0c5;
+  background: var(--bg);
+  color: #f4f4fa;
+  scrollbar-color: #454c62 transparent;
+}
+body.nocturne #side {
+  background: linear-gradient(165deg, #211927 0, #151722 28%, #131520);
+  border-right: 1px solid #2b2d3a;
+}
+body.nocturne header {
+  background: #10121af5;
+  border-bottom: 1px solid #262936;
+}
+body.nocturne #side nav button {
+  color: #c3cada;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  border-radius: 8px;
+  gap: 12px;
+}
+body.nocturne #side nav summary {
+  color: #cdd4e8;
+  font-size: 13px;
+}
+body.nocturne #side nav button.on {
+  background: color-mix(in srgb, var(--red) 14%, #151723);
+  color: #fff;
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
+}
+body.nocturne #side nav button.on .ic,
+body.nocturne #side .brand small {
+  color: var(--red);
+}
+body.nocturne #side nav button.on:before {
+  background: var(--red);
+}
+body.nocturne #side nav :is(button:not(.on), summary):hover {
+  background: #ffffff09;
+  color: white;
+}
+body.nocturne
+  :is(
+    .box,
+    .dCollection,
+    .castMonitor,
+    .castAudio,
+    .castControls,
+    .moSpace,
+    .moRight,
+    .moShelf,
+    .edBoard,
+    .edSide,
+    .edScreen,
+    .glSide,
+    .todayDesk,
+    .campaign,
+    .dLevel,
+    .planMain,
+    .dayPanel,
+    .vBrowse,
+    .vShow,
+    .vInfo,
+    .scene,
+    dialog,
+    .stat,
+    .stillTile,
+    .vaultCard,
+    .assetTile,
+    .rhPanel,
+    .glScore,
+    .glMonitor
+  ) {
+  background: #191c27;
+  border: 1px solid #303443;
+  border-radius: 13px;
+  box-shadow: 0 3px 9px #06071122;
+}
+body.nocturne
+  :is(
+    .moTabs,
+    .dayFacts > div,
+    .dActions button,
+    .cxNode,
+    .cxTiming,
+    .vTile,
+    .dWeek button:not(.on),
+    .yearMonth,
+    .dayCell:not(.rest, .done, .missed, .holiday, .safe, .hot, .today),
+    .pill,
+    .entry .ico
+  ) {
+  background-color: #222636;
+  border-color: #34394a;
+}
+body.nocturne
+  :is(
+    input:not(
+      [type="color"],
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"]
+    ),
+    select,
+    textarea
+  ) {
+  background-color: #11141e;
+  border: 1px solid #353b4d;
+  color: #eef2ff;
+  border-radius: 7px;
+}
+body.nocturne :is(input, textarea, select):focus {
+  outline: 2px solid color-mix(in srgb, var(--red) 30%, transparent);
+  border-color: var(--red);
+}
+body.nocturne button:is(.mini, .square) {
+  border-radius: 8px;
+}
+body.nocturne
+  :is(.tools, .row, .wrap, .stShelf)
+  button.mini:not(.primary, .on, .ghost) {
+  background: #242836;
+  border-color: #34394b;
+}
+body.nocturne
+  :is(.tools, .row, .wrap, .stShelf)
+  button.mini:not(.primary, .on, .ghost):hover {
+  background: #303647;
+  border-color: #555e79;
+}
+body.nocturne :is(.vaultCard, .assetTile):is(:hover, .picked) {
+  border-color: var(--red);
+  background: #262333;
+}
+body.nocturne .vThumb img {
+  image-rendering: pixelated;
+}
+body.nocturne :is(.vBoard, .vChips, .vBottom) {
+  background: #151824;
+}
+body.nocturne .vBoard {
+  padding: 10px;
+  gap: 9px;
+}
+body.nocturne .vaultCard {
+  background: linear-gradient(155deg, #232835, #191d28);
+  border-radius: 10px;
+}
+body.nocturne .vStamp {
+  font-size: 10px;
+  color: #a6aec2;
+}
+body.nocturne .vChips {
+  padding: 8px;
+}
+body.nocturne .vChips button {
+  font-size: 12px;
+}
+body.nocturne .vFrame.bg0 {
+  background-color: #131620;
+}
+body.nocturne .vInfo {
+  border-radius: 0 0 12px 12px;
+}
+body.nocturne .vInfo h2 {
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+body.nocturne h2 {
+  letter-spacing: -0.35px;
+}
+body.nocturne :is(.edSide, .moRight, .castControls, .glSide) label {
+  font-size: 12px;
+  color: #c7cde0;
+}
+body.nocturne .edBoard {
+  background: #161924;
+}
+body:has(.edGrid) main {
+  gap: 10px;
+  padding-top: 12px;
+}
+.roomTop .tools b {
+  max-width: 14vw;
+}
+.stShelf,
+.stTabs,
+.stSlots,
+.stLayer,
+.stCheck,
+.stColor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.stShelf {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--stroke);
+  padding-bottom: 10px;
+}
+.stShelf button.mini {
+  font-size: 12px;
+  padding: 7px 12px;
+}
+.stShelf .ic {
+  width: 16px;
+  height: 16px;
+  color: #bcc8f4;
+}
+.stShelf [data-a="st_add:bar"] .ic {
+  color: #44dccc;
+}
+.stShelf [data-a="st_add:clock"] .ic {
+  color: #64baff;
+}
+.stShelf [data-a="st_add:actor"] .ic {
+  color: #ff86bc;
+}
+.stShelf button.square {
+  height: 30px;
+  width: 30px;
+}
+.edGrid {
+  --panel: clamp(312px, 24vw, 390px);
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) var(--panel);
+  gap: 10px;
+}
+.edGrid .edScreen,
+.edGrid .edSide {
+  height: clamp(350px, calc(100dvh - 411px), 935px);
+}
+.edGrid .edScreen:fullscreen {
+  height: 100dvh;
+}
+.edScreen .edPreview {
+  background: #0b0d13;
+}
+.edPreview #edPreview {
+  background: repeating-conic-gradient(#1b1e2a 0 25%, #151722 0 50%) 0 0/24px
+    24px;
+}
+.edScreen .transport [data-a="ed_play"] {
+  background: var(--red);
+  color: #1e1222;
+}
+.edGrid.stWide {
+  grid-template-columns: 1fr;
+}
+.stWide :is(.edSide, .stGrip) {
+  display: none;
+}
+.stGrip {
+  position: absolute;
+  right: var(--panel);
+  width: 10px;
+  top: 0;
+  bottom: 0;
+  cursor: ew-resize;
+}
+.stGrip:hover {
+  background: #ff84c433;
+}
+.edSide .stack {
+  gap: 10px;
+}
+.edSide .tools.stLayer {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.edSide .tools.stLayer button.mini {
+  padding: 5px 7px;
+  font-size: 11px;
+  gap: 3px;
+}
+.edSide .tools.stLayer .ic {
+  width: 12px;
+  height: 12px;
+}
+.edSide :is(.mPair, .stack, .mPair > *, input, select, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.edSide .stack > h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.edSide .mPair {
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.edSide .mPair > button {
+  height: 34px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  justify-content: center;
+}
+.edSide .mPair :is(input, select) {
+  width: 100%;
+  height: 34px;
+  padding: 5px 8px;
+}
+.edSide label.stCheck,
+.edSide label.stColor {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 34px;
+}
+.edSide .stCheck input {
+  width: 16px;
+  height: 16px;
+}
+.stColor input[type="color"] {
+  height: 32px;
+  min-width: 40px;
+  padding: 2px;
+  cursor: pointer;
+}
+.stTabs {
+  border-radius: 9px;
+  background: #0e1019;
+  padding: 3px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.stTabs button {
+  flex: 1;
+}
+.stFold {
+  padding: 9px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+}
+.stFold summary {
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stFold > div {
+  padding-top: 10px;
+}
+.stSlots {
+  display: grid;
+  grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+  gap: 3px;
+}
+.stSlots button {
+  aspect-ratio: 1;
+  min-width: 0;
+  width: 100%;
+  background: #10121a;
+  border: 1px solid #464d61;
+  padding: 2px;
+  color: #979cb2;
+  border-radius: 5px;
+}
+.stSlots button.picked {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.stSlots img,
+.stResults img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.stStyles,
+.stPhotos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.stStyles button {
+  justify-content: flex-start;
+  font-size: 11px;
+}
+.stStyles b {
+  font: 700 19px Os;
+}
+#pop:has(.stResults, .stCases) {
+  width: min(90vw, 880px);
+  max-width: 90vw;
+}
+.stResults,
+.stCases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  max-height: 47vh;
+  gap: 8px;
+  overflow: auto;
+  align-content: start;
+}
+.stResults button.plain,
+.stCases button.plain {
+  display: flex;
+  flex-direction: column;
+  background: #212636;
+  border: 1px solid #32394d;
+  padding: 8px;
+  border-radius: 9px;
+  text-align: center;
+  justify-content: flex-start;
+  font-size: 12px;
+  line-height: 1.35;
+  gap: 7px;
+}
+.stResults button.plain:hover,
+.stCases button.plain:hover {
+  border-color: var(--red);
+  background: #2c2d42;
+}
+.stResults span {
+  width: 62px;
+  height: 62px;
+}
+.stCases {
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  max-height: 64vh;
+}
+.stCases canvas {
+  width: 100%;
+  border-radius: 6px;
+  background: #0d0f18;
+}
+.stCases small {
+  font-weight: 400;
+}
+.stCases strong {
+  font-size: 14px;
+}
+#stDrop {
+  max-width: 600px;
+  width: 100%;
+  margin: auto;
+}
+#stSource {
+  max-width: 42%;
+}
+#edRows .edSegment {
+  border-radius: 5px;
+  box-shadow: inset 3px 0 var(--ink);
+  font-size: 12px;
+}
+#edRows .edSegment.picked {
+  background: color-mix(in srgb, var(--ink) 24%, #12141d);
+}
+#edRows .edSegment span {
+  z-index: 1;
+  background: transparent;
+}
+#edRows .edSegment .cueTick {
+  height: 7px;
+  top: auto;
+  bottom: 2px;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.85;
+}
+#edRows .edBase {
+  background: #252a39;
+  height: 25px;
+  line-height: 24px;
+  color: #a7afc5;
+}
+#edRows .edRuler {
+  background-color: #12141d;
+}
+#edRows #edNeedle,
+#edRows #edNeedle:after {
+  background: var(--red);
+}
+#edRail {
+  max-height: clamp(145px, 21vh, 300px);
+}
+.stLayerGroup {
+  outline: 1px dashed white;
+  outline-offset: -3px;
+}
+@media (min-width: 1051px) {
+  body:has(.edGrid) main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+@media (max-width: 1300px) {
+  .edBoard button.mini {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .roomTop b,
+  .roomTop [data-a="nav:cut"] {
+    display: none;
+  }
+  .stShelf button.mini {
+    padding: 6px 9px;
+  }
+  .roomTop .tools {
+    gap: 4px;
+  }
+}
+@media (max-width: 950px) {
+  .edGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stGrip {
+    display: none;
+  }
+  .edSide {
+    max-height: none;
+  }
+  .roomTop {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0s !important;
+    transition: none !important;
+  }
+}
+
+@media (min-width: 951px) {
+  body:has(.edGrid) main {
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+  .edGrid .edScreen,
+  .edGrid .edSide {
+    height: clamp(320px, calc(100dvh - 438px), 935px);
+  }
+  .edBoard {
+    gap: 7px;
+    padding: 8px 12px;
+  }
+  #edRows .edRow {
+    height: 28px;
+    line-height: 26px;
+  }
+  #edRows .edSegment {
+    height: 25px;
+    top: 1px;
+  }
+  #edRows .edBase {
+    display: none;
+  }
+  body:has(#edSource) #edRows .edBase {
+    display: block;
+  }
+  #edRail {
+    max-height: 142px;
+  }
+  .edBoard > .between:last-child {
+    display: none;
+  }
+}
+@media (min-width: 951px) and (max-height: 820px) {
+  body:has(.edGrid) header {
+    min-height: 53px;
+    height: 53px;
+  }
+  body:has(.edGrid) main {
+    padding-top: 7px;
+  }
+  .edGrid .edScreen,
+  .edGrid .edSide {
+    height: calc(100dvh - 385px);
+    min-height: 310px;
+  }
+  .edBoard .tools button.mini svg {
+    display: none;
+  }
+}
+
+#castWho {
+  width: 160px;
+  max-width: 100%;
+  height: 34px;
+  padding-block: 4px;
+}

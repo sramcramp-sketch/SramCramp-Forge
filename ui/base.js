@@ -94,6 +94,7 @@ const icons = {
   flag: "M5 22V4q4-3 8-1t7 0v11q-3 2-7 0t-8 1",
   save: "M8 19H6a4 4 0 01-1-8 7 7 0 0114-1 5 5 0 011 9h-3M9 15l3 3 4-5",
   image: "M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M17 8a1 1 0 11-2 0 1 1 0 012 0",
+  grid:"M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18",
   menu: "M3 6h18M3 12h18M3 18h18",
   copy: "M8 8h13v13H8zM4 16H3V3h13v1",
   dl: "M12 3v12M6 10l6 6 6-6M4 17v4h16v-4",
@@ -465,6 +466,7 @@ const allParts = () => db.sessions.flatMap((x) => x.parts),
   ready = (p) => sum(p.cuts, (x) => x.sec);
 const C = ["#ff465b", "#fcae50", "#b390ff", "#5ddac7", "#69b6ff", "#f989cf"];
 const tabs = {
+  sequence2:["Монтажная","clip"],chat2:["ИИ-режиссёр","spark"],
   home: ["Обзор", "home"],
   projects: ["Мои ролики", "folder"],
   calendar: ["Календарь", "cal"],
@@ -474,7 +476,8 @@ const tabs = {
   session: ["Сессия", "timer"],
   voice: ["Озвучка", "mic"],
   cut: ["Разметка", "clip"],
-  room: ["Таймлайн", "play"],
+  series18:["Штаб сериала","folder"], retention18:["Удержание","graph"],world17:["3D-сцена","box"],shelf17:["Мои вставки","folder"],
+  room: ["Студия сцен", "play"],
   vault: ["Minecraft", "box"],
   goals: ["Полосы и счётчики", "flag"],
   actor: ["Персонаж", "people"],

@@ -121,7 +121,7 @@ function moveObject(m, w, h, phase, x, y, rot, pitch, roll) {
   if (r.axis === "z") roll += turn;
   if (r.route !== "still") {
     x = dynamicX(m, w, h, phase);
-    if (m.obj === "skin") rot += travelSign(r) * 1.36;
+    if (humanoid(m.obj)) rot += travelSign(r) * 1.36;
   }
   x += w * r.radius * 0.01 * Math.cos(orbit);
   y += h * 0.01 * (r.bob + r.radius * 0.45) * Math.sin(orbit);
@@ -129,7 +129,7 @@ function moveObject(m, w, h, phase, x, y, rot, pitch, roll) {
 }
 function dynamicsPanel() {
   const r = mo.rig,
-    skin = mo.obj === "skin";
+    skin = humanoid(mo.obj);
   const btn = (id, label, icon = "") => B("dyn_" + id, label, icon, "mini");
   const controls = (...ks) =>
     ks.map((k) => cxRange("rig." + k, r[k], rigSpec[k])).join("");
@@ -177,7 +177,7 @@ let armedScene = null,
 function runner(m, pull, back = "") {
   if (!back && pull)
     back = m.gif || (m.photo?.startsWith("photo_") ? m.photo : "");
-  const skin = m.obj === "skin";
+  const skin = humanoid(m.obj);
   Object.assign(m, {
     obj: "skin",
     pose: pull ? 13 : 7,

@@ -126,7 +126,7 @@ function validActor(m) {
     p.arms.length === 4 &&
     p.arms.every((x) => n(x, -180, 180));
   return (
-    m.obj === "skin" &&
+    humanoid(m.obj) &&
     m.rig &&
     pose(a) &&
     typeof a.face === "boolean" &&
@@ -224,7 +224,7 @@ function castFrame(m, t) {
     beat,
     look: a.look * rad,
     force: a.force / 100,
-    face: a.face,
+    face: a.face,expression:a.expression,
     mouthY: a.mouthY,
     camera: rad * (prev.camera * (1 - mix) + p.camera * mix),
     age,
@@ -649,7 +649,7 @@ function castPage(p) {
   return `<div class="castBar between"><div class="tools">${B("cast_presets", "Сцены", "spark", "mini on")}${B("cast_saved", "Мои сцены", "folder", "mini ghost")}${Q("cast_undo", "undo", "Отмена · Ctrl Z")}${Q("cast_redo", "redo", "Повтор · Ctrl Y")}</div>
  <div class="tools">${B("mo_save", "Сохранить", "save", "mini")}${B("mo_export", "Скачать", "dl", "mini")}${B("mo_apply", edit ? "Обновить слой" : "В монтаж · " + clock(playHead), "plus", "primary mini")}</div></div>
  <section class="castGrid"><div class="castStage"><div class="castMonitor">
- <div class="between"><div class="tools">${B("mo_upload", db.ownSkin ? "Мой скин" : "Загрузить скин", "people", "mini ghost")}${B("cast_face", a.face ? "С мимикой" : "Без рта", "", "mini " + (!a.face ? "on" : ""))}</div><div class="tools">${["16:9", "1:1", "9:16"].map((n, i) => B("cast_ratio:" + i, n, "", "mini " + (mo.ratio === i ? "on" : "ghost"))).join("")}</div></div>
+ <div class="between"><div class="tools">${performerSelect(mo,'id="castWho"')}${B("mo_upload", db.ownSkin ? "Мой скин" : "Загрузить скин", "people", "mini ghost")}${B("cast_face", a.face ? "С мимикой" : "Без рта", "", "mini " + (!a.face ? "on" : ""))}</div><div class="tools">${["16:9", "1:1", "9:16"].map((n, i) => B("cast_ratio:" + i, n, "", "mini " + (mo.ratio === i ? "on" : "ghost"))).join("")}</div></div>
  <div class="castView"><canvas id="moCanvas"></canvas><div id="moStatus"></div></div>
  <div class="between"><div class="tools">${Q("mo_again", "loop", "С начала со звуком")}${Q("mo_play", moPlaying ? "pause" : "play", "Пуск или пауза")}<small id="moClock"></small></div>
  <div class="tools">${B("cast_mark", "Поза в моменте", "plus", "mini")}${Q("cast_del", "trash", "Удалить выбранную смену позы")}</div></div>
@@ -673,14 +673,14 @@ function castInspector() {
     `<label>${label}<select data-cast="${k}">${options.map(([id, n]) => `<option value="${esc(String(id))}" ${v === id ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
   const tiles = (k, rows, active) =>
     `<div class="castTiles">${rows.map((n, j) => B("cast_" + k + ":" + j, (k === "mood" ? `<i style="background:${castTones[j]}"></i>` : "") + n, "", "mini " + (j === active ? "on" : ""))).join("")}</div>`;
-  const propOptions = [
+  const propOptions = castPanel===4 ? [
     ["", "Без предмета"],
-    ["forge_anvil", "Наковальня Forge"],
+    ["forge_anvil", "Наковальня"],
     ...vaultKeys("all").map((k) => [k, moRow(k)[0]]),
-  ];
+  ]:[];
   if (castPanel === 0)
     return (
-      title +
+      title + facePanel17(mo)+ villagePanel(mo,true) + select("performance","Действие",mo.performance||0,[[0,"Мимика и жесты"],...moPoses.map((n,i)=>[i+1,n])]).replace("data-cast","data-resident") +
       (key >= 0
         ? range(
             "when",
@@ -746,7 +746,7 @@ function castInspector() {
   if (castPanel === 4)
     return (
       `<b>Падение предмета</b>` +
-      select("prop", "Что падает", a.prop, propOptions) +
+      itemFilter("prop")+select("prop", "Что падает", a.prop, propOptions) +
       B("cast_anvil", "Сцена с наковальней", "spark", "mini on") +
       (a.prop
         ? B("cast_hit", "Удар в текущем кадре", "target", "mini") +
@@ -795,6 +795,12 @@ function castTick() {
     b.classList.toggle("on", b.dataset.a === "cast_jump:" + j);
 }
 function castBind() {
+  $("#castPanel").addEventListener("change",e=>{
+    const k=e.target.dataset.resident;
+    if(!k)return;
+    castCheckpoint();mo[k]=k==="performance"?+e.target.value:e.target.value;moUpdate(false)
+  });
+  $("#castWho").onchange=e=>{castCheckpoint();mo.obj=e.target.value;moUpdate(false)};
   moBindInputs();
   $("#moSkinFile").onchange = (e) =>
     moImport(e.target.files[0], true).catch((err) => toast(err.message));

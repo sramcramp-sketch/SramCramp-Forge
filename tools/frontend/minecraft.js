@@ -32,7 +32,7 @@ function orient(geo, rotation) {
   geo.rotateZ(angles[2] * rad);
   geo.translate(...origin);
 }
-function meshFor(def, materials) {
+export function meshFor(def, materials) {
   const sheets = new Map();
   for (const box of def.elements) {
     const from = box.from,
@@ -84,9 +84,10 @@ export async function buildModel(def, picture) {
     ticks = [];
   await Promise.all(
     Object.entries(def.sources).map(async ([name, src]) => {
-      if (!textures.has(src.url))
+      const cacheKey=src.url+"|"+Boolean(src.translucent);
+      if (!textures.has(cacheKey))
         textures.set(
-          src.url,
+          cacheKey,
           (async () => {
             const map = await picture(src.url);
             map.wrapS = map.wrapT = T.RepeatWrapping;
@@ -120,8 +121,10 @@ export async function buildModel(def, picture) {
               map,
               side: T.DoubleSide,
               alphaTest: 0.16,
-              transparent: !!src.glow,
-              depthWrite: !src.glow,
+              transparent: !!src.glow || !!src.translucent,
+              opacity:src.translucent?.40:1,
+              color:src.tint||0xffffff,
+              depthWrite: !src.glow && !src.translucent,
             });
             if (src.glow) {
               mat.emissiveMap = map;
@@ -131,10 +134,37 @@ export async function buildModel(def, picture) {
             return mat;
           })(),
         );
-      parts.set(name, await textures.get(src.url));
+      parts.set(name, await textures.get(cacheKey));
     }),
   );
-  const node = meshFor(def, parts);
+  const node = def.mob ? new T.Group():meshFor(def, parts);
+  if(def.mob){
+   const id=def.mob;
+   def.elements.forEach((box,i)=>{
+    const part=meshFor({elements:[box]},parts),pivot=new T.Group();
+    const [x,y,z]=box.to.map((v,k)=>k===1?v:(box.from[k]+v)/2);
+    pivot.position.set(x,y,z);part.position.set(-x,-y,-z);pivot.add(part);node.add(pivot);
+    ticks.push(t=>{
+      const s=Math.sin(t*7),sign=x>0?1:-1;
+      if(/^(pig|cow|mooshroom|sheep|wolf|cat|ocelot|fox|chicken)$/.test(id)){
+       if(box.from[1]===0)pivot.rotation.x=s*.48*sign*(z>0?1:-1);
+       else if(i===0)pivot.rotation.x=.075*Math.sin(t*3);
+      }
+      if(id==="creeper"&&i>1)pivot.rotation.x=s*.55*sign*Math.sign(z);
+      if(id.includes("spider")&&i>2)pivot.rotation.y=.27*sign*Math.sin(t*10+i*2);
+      if(["bee","bat","allay","vex"].includes(id)&&Math.abs(x)>2.8)pivot.rotation.z=sign*.5*Math.sin(t*20);
+      if(id==="ender_dragon"&&Math.abs(x)>25)pivot.position.y=y+Math.abs(x)*.18*Math.sin(t*3);
+      if(id==="blaze"&&i>0){pivot.position.x=x*Math.cos(t*2)-z*Math.sin(t*2);pivot.position.z=z*Math.cos(t*2)+x*Math.sin(t*2)}
+      if(id==="ghast"||id.includes("squid"))pivot.rotation.x=i?.3*Math.sin(t*4+i):0;
+      if(id==="shulker"&&i===2)pivot.position.y=y+3*s;
+    })
+   });
+   ticks.push(t=>{
+    if(["slime","magma_cube"].includes(id)){let q=Math.max(0,Math.sin(t*5));node.position.y=q*4;node.scale.y=.8+.36*q}
+    if(["bee","bat","ghast","allay","vex","blaze","wither"].includes(id))node.position.y=Math.sin(3*t)*.8;
+    if(id==="creeper")node.scale.setScalar(1+.045*Math.sin(t*10))
+   })
+  }
   node.rotation.y = (def.front || 0) * rad;
   const parent = new T.Group();
   parent.add(node);

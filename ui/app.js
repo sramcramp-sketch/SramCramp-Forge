@@ -6,13 +6,17 @@ let filter = "all",
   editing = false,
   selected = 0;
 function layout() {
+  document.body.dataset.page18=page;
+  const group18=navSections.findIndex(([,items])=>items.includes(page));
+  document.body.style.setProperty("--tone",({session:"#76ebca",calendar:"#8ebeff",series18:"#b8a0ff",retention18:"#66e2d0",world17:"#85d7ff",room:"#ff7cb8"})[page]||["#ff83bb","#c4acff","#7bd9fc","#9de8d1","#ffc58d","#93bafa"][group18]||"#ff94c7");
   applyLook();
+  if(db.shade18&&values18.some(([c])=>c===db.shade18))document.body.style.setProperty("--tone",db.shade18);
   document.body.classList.toggle("focus", full);
   document.body.classList.toggle("still", !db.motion);
   html(
     "#side",
-    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>1.5</small></div><nav>' +
-      deskNav() +
+    '<div class="brand"><img alt="" src="logo.svg"><b>FORGE</b><small>2.1</small></div><nav>' +
+      ForgeTwo.navigation() +
       '</nav><div class="grow"></div><button data-a="nav:activity" class="ghost mini" id="pcLive">' +
       pcIndicator() +
       '</button><a class="profile" href="https://www.youtube.com/@SramCramp" target="_blank" rel="noreferrer"><div class="avatar"></div><div class="grow"><b>SramCramp</b><small>' +
@@ -52,7 +56,7 @@ function layout() {
       I("save") +
       (broken ? "Ошибка записи" : dirty ? "Сохраняю…" : "Сохранено") +
       "</span>" +
-      xpBadge() +
+      ForgeTwo.top() +
       (page !== "session" && (page !== "home" || live)
         ? B(
             "nav:session",
@@ -218,7 +222,7 @@ function projectList() {
                 : "Черновик",
           ) +
           Q("edit:" + x.id, "pen", "Изменить") +
-          "</div><h2>" +
+          "</div>"+ForgeTwo.projectStrip(x)+"<h2>" +
           esc(x.title) +
           "</h2><small>" +
           runDate(x) +
@@ -229,7 +233,8 @@ function projectList() {
           "</small>" +
           bar(progress(x), C[i % 6]) +
           '<div class="wrap">' +
-          B("open:" + x.id, "Сценарий", "pen", "primary") +
+          B("editfilm:" + x.id, "В монтажную", "clip", "primary") +
+          B("open:" + x.id, "Сценарий", "pen") +
           B("overview:" + x.id, "Обзор", "home") +
           "</div></section>",
       )
@@ -966,7 +971,7 @@ function settings() {
     pcPrefsView() +
     "</div>" +
     obsBox() +
-    '<div class="box stack"><h2>Данные на компьютере</h2><small>Для полного переноса сохрани папку Forge целиком, включая voice с дублями. В JSON находятся тексты, метки, статистика и обложки. Исходные видео и аудиофайлы туда не включены.</small>' +
+    '<div class="box stack"><h2>Данные на компьютере</h2><small>Для полного переноса сохрани папку Forge целиком, включая Media2 с видео и voice с дублями. В JSON находятся тексты, метки, статистика и обложки. Исходные видео и аудиофайлы туда не включены.</small>' +
     B("folder", "Открыть папку данных", "folder") +
     '<a href="archive" download class="btn">ZIP с озвучкой и вставками</a><small>История ПК хранится отдельно в activity.json и в архив не входит.</small>' +
     B("backup", "Скачать проект JSON", "dl") +
@@ -985,7 +990,7 @@ function settings() {
           "</kbd></div>",
       )
       .join("") +
-    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 1.5.1 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
+    '</div><div class="box stack tight"><h3>Forge · SramCramp</h3><small>Персональная редакция 2.1.0 · Windows x64</small><div class="wrap"><a target="_blank" href="manrope-LICENSE.txt">Manrope · OFL</a><a target="_blank" href="oswald-LICENSE.txt">Oswald · OFL</a><a target="_blank" href="three-LICENSE.txt">Three.js · MIT</a><a target="_blank" href="mp4-LICENSE.txt">MP4 Muxer · MIT</a><a target="_blank" href="vad-LICENSE.txt">WebRTC VAD</a><a target="_blank" href="fflate-LICENSE.txt">fflate · MIT</a></div></div></div></div>'
   );
 }
 function nav(k) {
@@ -1003,6 +1008,7 @@ function nav(k) {
   window.scrollTo(0, 0);
 }
 function render(animate = false) {
+  ForgeTwo.leave();
   roomStop();
   cancelAnimationFrame(picFrame);
   motionStop();
@@ -1017,14 +1023,14 @@ function render(animate = false) {
   html(
     "main",
     {
-      home,
+      home: ForgeTwo.home, sequence2:ForgeTwo.view, chat2:ForgeTwo.view,
       calendar: calendarPage,
       vault: vaultPage,
       goals: goalPage,
       actor: castPage,
       motion: motionPage,
       pictures: picturesPage,
-      room: roomPage,
+      series18:seriesPage18,retention18:retentionPage18,world17:worldPage17,shelf17:personal17,room: roomPage,
       projects: projectList,
       ideas,
       script: editorPage,
@@ -1053,9 +1059,12 @@ function render(animate = false) {
       inline: "nearest",
     });
   }
+  polish18();
+  ForgeTwo.bind(p);
   if (page === "pictures") picturesBind();
   if (page === "vault") vaultBind();
   if (["motion", "goals", "actor"].includes(page)) motionBind();
+  if(page==="series18")bindSeries18();if(page==="retention18")bindRetention18();if(page==="world17")bindWorld17();
   if (page === "room") roomBind();
   if (page === "home") deskBind();
   refreshTrophyShelf(true);
@@ -1113,6 +1122,7 @@ function opts() {
   toast("Настройки сохранены");
 }
 function resetFilm() {
+  clearJob21();source21=null;
   if (mediaURL) URL.revokeObjectURL(mediaURL);
   mediaName = mediaURL = videoProject = "";
   playHead = 0;
@@ -1209,6 +1219,8 @@ function runClick(a, e) {
     return dynamicAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("mo_"))
     return motionAction(k, x).catch((e) => toast(e.message));
+  if(k.startsWith("nx_"))return action17(k,x).catch(e=>toast(e.message));
+  if(k.startsWith("st_")) return studioAction(k,x).catch(e=>toast(e.message));
   if (k.startsWith("ed_"))
     return roomAction(k, x).catch((e) => toast(e.message));
   if (k.startsWith("pc")) return pcAction(k, x);
@@ -1252,6 +1264,8 @@ function runClick(a, e) {
       return newProject("", i);
     case "commitProject":
       return commitProject();
+    case "forge_queue":return ForgeTwo.queueDialog();
+    case "editfilm":return switchTo(x,"sequence2");
     case "open":
       return switchTo(x, "script");
     case "overview":
@@ -1760,6 +1774,7 @@ document.addEventListener("change", async (e) => {
   if (el.id === "videoFile") {
     if (cutting) return;
     resetFilm();
+    source21=file;
     mediaName = file.name;
     mediaURL = URL.createObjectURL(file);
     videoProject = db.active;

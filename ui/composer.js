@@ -415,6 +415,7 @@ function renderDust(g, w, h, p, t) {
 }
 function effectEvents(m) {
   return [
+    ...hudSounds(m),
     [0, m.cueSound],
     [0, m.actor?.voice],
     ...(m.track?.nodes || []).map((c) => [cueStart(m, c), c.sound]),

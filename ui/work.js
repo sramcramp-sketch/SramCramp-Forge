@@ -661,7 +661,7 @@ function sessionView(p) {
     pursuitView(p) +
     '<div class="center stack sessionClock">' +
     lab(live ? '<span id="liveApp">Сессия</span>' : "Время на ролик") +
-    '<div class="timer" id="timer"></div><div id="timerBar">' +
+    '<div class="dial18"><div class="timer" id="timer"></div></div><div id="timerBar">' +
     bar(0) +
     "</div>" +
     entry +

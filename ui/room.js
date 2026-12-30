@@ -31,6 +31,7 @@ function edCheckpoint() {
     edID = current().id;
     edHistory = [];
     edFuture = [];
+    studioGroup.clear();
   }
   let str = edSnapshot();
   if (last(edHistory) !== str) edHistory.push(str);
@@ -42,6 +43,7 @@ function edUndo(redo) {
   if (!stack.length) return;
   (redo ? edHistory : edFuture).push(edSnapshot());
   [current().fx, edSelected] = JSON.parse(stack.pop());
+  studioGroup.clear();
   edRebuild();
 }
 function edRebuild() {
@@ -139,11 +141,10 @@ function edPaint(state, t) {
     w = c.width,
     h = c.height;
   g.save();
-  g.fillStyle = "#101017";
-  g.fillRect(0, 0, w, h);
+  g.clearRect(0,0,w,h);
   edTransform(g, w, h, edLayers(), t);
   if (v && v.readyState >= 2) g.drawImage(v, 0, 0, w, h);
-  else if (!v && art.complete && art.naturalWidth) {
+  else if (!v && !edLayers().length && art.complete && art.naturalWidth) {
     let sc = Math.max(w / art.naturalWidth, h / art.naturalHeight);
     g.globalAlpha = 0.55;
     g.drawImage(
@@ -219,6 +220,7 @@ function roomStop() {
   state.v?.load();
 }
 function edPause() {
+  if(ed)delete ed.until19;
   if (!ed) return;
   ed.running = false;
   ed.v?.pause();
@@ -246,6 +248,7 @@ function edSeek(t, doPause = true) {
 function edTick() {
   if (!ed) return;
   edPaint(ed, playHead);
+  beat19();
   fill("#edTime", edStamp(playHead));
   fill("#edLength", clock(ed.duration));
   if ($("#edScrub")) $("#edScrub").value = playHead;
@@ -277,6 +280,8 @@ async function edPlay() {
       ? state.v.currentTime
       : Math.min(state.duration, from + (performance.now() - started) / 1000);
     edTick();
+    if(state.until19!=null&&playHead>=state.until19)return edPause();
+    if(state.loop&&playHead>=(edOut||state.duration)-.015){edPause();edSeek(edIn);return edPlay()}
     if (playHead >= state.duration || state.v?.paused || state.v?.ended)
       return edPause();
     state.frame = requestAnimationFrame(run);
@@ -289,6 +294,7 @@ function roomPage(p) {
     edID = p.id;
     edHistory = [];
     edFuture = [];
+    studioGroup.clear();
     edSelected = (p.fx?.length || 0) - 1;
     edScale = 1;
   }
@@ -298,17 +304,18 @@ function roomPage(p) {
     edOut = 0;
     edScale = 1;
   }
-  return `<div class="between roomTop"><div class="tools">${B("video", yes ? "Сменить" : "Открыть видео", "folder", "mini " + (yes ? "" : "primary"))}<input hidden type="file" id="videoFile" accept="video/*,.mkv"><b title="${esc(yes ? mediaName : p.title)}">${esc(yes ? mediaName : p.title)}</b>${B("nav:cut", "Разметка", "flag", "mini ghost")}</div><div class="tools">${Q("ed_undo", "undo", "Назад · Ctrl Z")}${Q("ed_redo", "redo", "Повтор · Ctrl Y")}${B("ed_range", "Границы", "clip", "mini")}${B("ed_export", "Экспорт", "dl", "primary mini")}</div></div>
- <section class="edGrid"><div class="edScreen">
- <div class="edPreview"><canvas id="edPreview" width="960" height="540"></canvas>${yes ? "" : '<span class="edHint">Пример фона · перетащи видео сюда</span>'}${yes ? '<video id="edSource" playsinline preload="auto" hidden src="' + mediaURL + '"></video>' : ""}</div>
+  return `<div class="between roomTop"><div class="tools">${B("nx_direct","Режиссёр","spark","mini primary")+(edLayers().some(f=>edMatches(f)&&f.plan18)?mini17("edit","Правки","pen"):"")+B("st_templates","Сцены","spark","mini on")}${B("video", yes ? "Сменить" : "Открыть видео", "folder", "mini " + (""))}<input hidden type="file" id="videoFile" accept="video/*,.mkv"><b title="${esc(yes ? mediaName : p.title)}">${esc(yes ? mediaName : p.title)}</b>${Q("nav:cut","flag","Разметка")}</div><div class="tools">${Q("ed_undo", "undo", "Назад · Ctrl Z")}${Q("ed_redo", "redo", "Повтор · Ctrl Y")}${B("st_save","Сохранить сцену","folder","mini")}${B("ed_range", "Границы", "clip", "mini")}${B("st_export","Вставка","dl","mini")}${B("ed_export", "Экспорт", "dl", "primary mini")}</div></div>
+ ${studioShelf()}<section class="edGrid"><div class="edScreen">
+ <div class="edPreview"><canvas id="edPreview" width="960" height="540"></canvas>${yes||edLayers().length?"":'<span class="edHint">Выбери сцену или перетащи сюда видео</span>'}${yes ? '<video id="edSource" playsinline preload="auto" hidden src="' + mediaURL + '"></video>' : ""}</div>
  <div class="row transport">${Q("ed_step:-1", "prev", "Назад на 1/30 с")}${Q("ed_play", "play", "Пробел")}${Q("ed_step:1", "next", "Вперёд на 1/30 с")}<b id="edTime">00:00.00</b><input type="range" min="0" max="60" step=".001" id="edScrub"><small id="edLength">00:00</small>${Q("ed_full", "expand", "Развернуть просмотр")}</div>
  <div id="edStatus" role="status">Подготовка дорожек…</div>
  </div><aside class="edSide" id="edInspector">${edInspector()}</aside></section>
  <div class="edBoard"><div class="between"><div class="tools">
  ${B("ed_zoom", "Зум", "target", "mini on")}${B("ed_color", "Цвет", "spark", "mini")}${B("ed_caption", "Текст", "pen", "mini")}${B("ed_model", "3D", "box", "mini")}${B("dyn_transition", "Бег", "play", "mini")}${B("ed_goal", "Полосы", "flag", "mini")}${B("nav:pictures", "Фото", "image", "mini")}${B("nav:gifs", "GIF", "image", "mini")}${B("nav:sounds", "Звук", "sound", "mini")}${B("ed_music", "Музыка", "wave", "mini")}${B("ed_fav", "Частые", "star", "mini ghost")}</div>
  <div class="tools">${B("ed_scale:-1", "−", "", "mini")}<small id="edScale">${edScale}×</small>${B("ed_scale:1", "+", "", "mini")}</div></div>
+ <div id="bar19"></div>
  <div id="edRail"><div id="edRows"></div></div>
- <div class="between"><small>Потяни слой по времени или за правый край. Клик по линейке — переход. Пробел — пуск.</small><small id="edBounds"></small></div></div>`;
+ <div class="between"><small>Ctrl · выбор нескольких   /   Shift · диапазон   /   Del · удалить   /   Ctrl+Z · вернуть</small><small id="edBounds"></small></div></div>`;
 }
 function edInspector() {
   const f = edLayer(),
@@ -321,12 +328,14 @@ function edInspector() {
     return `<div class="stack"><div class="label">Исходная дорожка</div><h2>Кадр и звук</h2>${r("source", "Громкость видео, %", 0, 100, 1, p.sourceVolume ?? 100)}
  <p>Поставь курсор на нужный момент. Нажми «Зум» и укажи на кадре, что приблизить.</p>
  ${B("ed_zoom", "Приблизить кадр", "target", "primary")}${B("ed_caption", "Разделить главы титром", "pen")}${B("ed_goal", "Полосы и счётчики", "flag")}${B("ed_model", "Вставить 3D-модель", "box")}${B("dyn_capture", "Тянуть текущий кадр", "image")}</div>`;
+  if(f.locked)return '<div class="stack"><b>'+esc(fxName(f))+'</b><p>Слой закреплён. Открой его для редактирования.</p>'+B("st_lock","Открыть слой","","mini on")+B("ed_deselect","Снять выделение","","mini")+'</div>';
   const zoom = f.type === "zoom",
     sound = f.type === "sounds";
-  return `<div class="stack"><div class="between"><span class="label" style="color:${edKinds[f.type][1]}">${edKinds[f.type][0]}</span>${Q("ed_deselect", "x", "К исходной дорожке")}</div>
+  return `<div class="stack"><div class="between"><span class="label" style="color:${studioKind(f)[1]}">${f.design?.hud?"Слой · "+(edSelected+1):studioKind(f)[0]}</span>${Q("ed_deselect", "x", "К исходной дорожке")}</div>
  <h3>${esc(fxName(f))}</h3>
+ ${f.stage18&&edLayers().some(l=>l.stage18===f.stage18&&l.plan18)?mini17("edit:"+f.stage18,"Правки сцены","spark"):""}
  ${!edMatches(f) ? `<small class="accent">Другой файл · ${esc(f.file)}</small>` : ""}
- <div class="mPair">${q("at", "Старт, с", 0, 86400)}${q("duration", "Длина, с", 0.05, 86400)}</div>
+ ${studioLayerTools(f)}<div class="mPair">${q("at", "Старт, с", 0, 86400)}${q("duration", "Длина, с", 0.05, 86400)}</div>
  ${
    f.type === "grade"
      ? gradeControls(f, r)
@@ -344,24 +353,22 @@ function edInspector() {
  ${r("volume", "Громкость, %", 0, 100)}<div class="mPair">${q("offset", "Срез начала, с", 0, 3600, 0.05)}${q("fade", "Плавный край, с", 0, 120, 0.05)}</div>
  <div class="tools">${B("ed_loop", f.repeat ? "Зациклено" : "Зациклить", "loop", "mini " + (f.repeat ? "on" : ""))}${!f.mine && samples[f.i]?.[5] != null ? B("ed_beat", "Пик в курсор", "target", "mini") : ""}</div>${!f.mine && samples[f.i]?.[4] ? empty(esc(samples[f.i][4])) : ""}`
          : f.type === "motion"
-           ? `<label>Быстрый текст<textarea data-quicktext maxlength="500" rows="2">${esc(f.design.title)}</textarea></label>${B("ed_design", "Изменить анимацию", "pen", "mini on")}<small>Потяни надпись или модель по кадру.</small>`
+           ? f.fight18?inspector19(f):f.design.hud?hudPanel(f.design):`${f.design.actor?performerSelect(f.design,'data-st="m.obj"')+villagePanel(f.design)+stFields(f.design,"m").select("performance","Действие",[[0,"Жесты по голосу"],...moPoses.map((n,i)=>[i+1,n])]):""}${f.design.photo?B("st_replace","Заменить картинку","image","mini"):""}<label>Быстрый текст<textarea data-quicktext maxlength="500" rows="2">${esc(f.design.title)}</textarea></label>${B("ed_design", "Изменить анимацию", "pen", "mini on")}<small>Потяни надпись или модель по кадру.</small>`
            : `${r("size", "Ширина, %", 2, 100)}${r("x", "Позиция X, %", 0, 100, 1, f.x ?? 50)}${r("y", "Позиция Y, %", 0, 100)}<small>Положение меняется мышью на кадре.</small>`
  }
- <div class="tools">${B("ed_here", "В курсор", "clock", "mini")}${B("ed_preview", "Смотреть", "play", "mini")}</div>
+ ${["gifs","motion"].includes(f.type)?animationPanel(f):""}<div class="tools">${B("ed_here", "В курсор", "clock", "mini")}${B("ed_preview", "Смотреть", "play", "mini")}</div>
  <div class="tools">${Q("ed_copy", "copy", "Дублировать слой")}${B("ed_mute", f.muted ? "Вернуть" : "Скрыть", "eye", "mini ghost")}${Q("ed_del", "trash", "Удалить слой")}</div></div>`;
 }
 function edDrawRows() {
   if (!ed) return;
   const duration = ed.duration,
     steps = Math.max(6, Math.floor(8 * edScale));
-  const bars = edLayers()
-    .map((f, i) => {
-      const left = clamp((100 * f.at) / duration, 0, 99.8),
-        width = clamp((100 * f.duration) / duration, 0.2, 100 - left),
-        [title, color] = edKinds[f.type];
-      return `<div class="edRow"><button class="edSegment ${edSelected === i ? "picked" : ""} ${f.muted || !edMatches(f) ? "edMuted" : ""}" data-layer="${i}" style="left:${left}%;width:${width}%;--ink:${color}" title="${esc(fxName(f))} · ${edStamp(f.at)}"><span>${title} · ${esc(fxName(f))}</span>${(f.design?.track?.nodes || []).map((c) => `<em class="cueTick" style="left:${(100 * cueStart(f.design, c)) / f.duration}%" title="${esc(c.text)}"></em>`).join("")}<i></i></button></div>`;
-    })
-    .join("");
+  bar19();
+  const bars = lanes19().map(lane => '<div class="edRow">'+lane.map(({f,i})=>{
+    const left=clamp(100*f.at/duration,0,99.8),width=clamp(100*f.duration/duration,.2,100-left);
+    const [label,color,tip]=layerInfo19(f);
+    return `<button class="edSegment ${studioGroup.has(f)?"stLayerGroup":""} ${edSelected===i?"picked":""} ${f.muted||!edMatches(f)?"edMuted":""}" data-layer="${i}" style="left:${left}%;width:${width}%;--ink:${color}" title="${esc(tip)} · ${edStamp(f.at)}"><span>${f.locked?"▣ ":""}${esc(label)}</span>${studioTicks(f)}${(f.design?.track?.nodes||[]).map(c=>`<em class="cueTick" style="left:${100*cueStart(f.design,c)/f.duration}%" title="${esc(c.text)}"></em>`).join("")}${f.locked?"":'<strong class="x19" title="Удалить этот фрагмент">×</strong>'}<i></i></button>`;
+   }).join("")+'</div>').join("");
   $("#edRows").style.width = 100 * edScale + "%";
   html(
     "#edRows",
@@ -373,6 +380,12 @@ function edUpdatePanel() {
   html("#edInspector", edInspector());
   edDrawRows();
   edTick();
+}
+function edRetime(){
+ if(ed.v)return;
+ ed.duration=Math.max(1,...edLayers().map(l=>l.at+l.duration));
+ playHead=Math.min(playHead,ed.duration);$("#edScrub").max=ed.duration;
+ if(edOut>ed.duration)edOut=0;
 }
 function edSetField(el) {
   const f = edLayer(),
@@ -388,6 +401,7 @@ function edSetField(el) {
     if (ed.mainGain) ed.mainGain.gain.value = val / 100;
   } else if (key && f) {
     f[key] = val;
+    if(key==="at"||key==="duration")edRetime();
     if (key === "duration") {
       f.trimmed = true;
       if (f.type === "motion" && !f.design.hold && !f.design.track)
@@ -411,16 +425,20 @@ function edWire() {
     }
   };
   panel.oninput = (e) => {
+    if(e.target.id==="action19")return;
+    if(studioInput(e,false))return;
     if (e.target.value !== "" || e.target.tagName === "TEXTAREA")
       edSetField(e.target);
   };
   panel.onchange = (e) => {
+    if(e.target.id==="action19")return change19(e.target.value);
+    if(studioInput(e,true))return;
     edSetField(e.target);
     if (e.target.dataset.edit === "mode") {
       edUpdatePanel();
       return;
     }
-    if (e.target.type === "number")
+    if (e.target.type === "number" && e.target.dataset.edit && edLayer())
       e.target.value = edLayer()[e.target.dataset.edit];
   };
   const rows = $("#edRows");
@@ -433,8 +451,8 @@ function edWire() {
       edRound(clamp((evt.clientX - r.left) / r.width, 0, 1) * ed.duration);
     if (!segment) {
       if (e.target.closest(".edBase")) {
-        edSelected = -1;
-        html("#edInspector", edInspector());
+        edSelected = -1;studioGroup.clear();
+        edUpdatePanel();
       }
       edSeek(time(e));
       rows.setPointerCapture(e.pointerId);
@@ -443,32 +461,44 @@ function edWire() {
       return;
     }
     const i = +segment.dataset.layer;
-    edSelected = i;
+    if(e.target.closest(".x19")&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();remove19([edLayers()[i]]);return}
+    if(!select19(i,e))return;
+    studioSlot=studioTab=0;studioEvent=-1;
     let f = edLayer(),
       original = f.at,
       len = f.duration,
       resizing = e.target.tagName === "I";
+    const linked=edLayers().filter(l=>!l.locked&&l!==f&&((f.bundle&&l.bundle===f.bundle)||studioGroup.has(l))).map(l=>[l,l.at]);
+    const snaps=edLayers().filter(l=>l!==f&&!linked.some(([v])=>v===l)).flatMap(l=>[l.at,l.at+l.duration]);
     edCheckpoint();
     edSeek(f.at + Math.min(f.duration * 0.45, 0.8));
     html("#edInspector", edInspector());
     rows.setPointerCapture(e.pointerId);
     rows.onpointermove = (v) => {
       let delta = edRound(((v.clientX - e.clientX) / r.width) * ed.duration);
+      if (f.locked)return;
       if (Math.abs(v.clientX - e.clientX) < 2) return;
+      if(!v.altKey){
+        const edge=original+delta+(resizing?len:0),near=snaps.find(n=>Math.abs(n-edge)<ed.duration*7/r.width);
+        if(near!=null)delta=near-original-(resizing?len:0)
+      }
       if (resizing) {
         f.duration = edRound(
-          clamp(len + delta, 0.05, Math.max(0.05, ed.duration - original)),
+          clamp(len + delta, 0.05, ed.v?Math.max(0.05, ed.duration - original):86400),
         );
         f.trimmed = true;
       } else
         f.at = edRound(
           clamp(original + delta, 0, Math.max(0, ed.duration - 0.05)),
         );
+      if(!resizing)for(const [l,at] of linked)l.at=edRound(Math.max(0,at+f.at-original));
       edSeek(f.at + Math.min(0.5, f.duration / 2));
       edDrawRows();
     };
     rows.onlostpointercapture = () => {
       rows.onpointermove = null;
+      if (resizing && f.type==="motion"&&!f.design.hold&&!f.design.track)f.design.duration=clamp(f.duration,.2,90);
+      edRetime();
       save();
       edUpdatePanel();
     };
@@ -476,7 +506,7 @@ function edWire() {
   const canvas = ed.c;
   canvas.onpointerdown = (e) => {
     const f = edLayer();
-    if (!f || f.type === "grade" || f.type === "sounds" || cutting) return;
+    if (!f || f.locked || f.type === "grade" || f.type === "sounds" || cutting) return;
     edPause();
     edCheckpoint();
     let b = canvas.getBoundingClientRect(),
@@ -488,7 +518,7 @@ function edWire() {
     ];
     const [a, d] = point(e),
       txt =
-        f.design &&
+        f.design && !f.design.hud &&
         ((!f.design.obj &&
           !f.design.photo &&
           !f.design.gif &&
@@ -579,6 +609,7 @@ function edWire() {
     const file = e.dataTransfer.files[0];
     if (cutting || !file?.type.startsWith("video/")) return;
     resetFilm();
+    source21=file;
     mediaName = file.name;
     mediaURL = URL.createObjectURL(file);
     videoProject = current().id;
@@ -599,9 +630,10 @@ async function roomBind() {
     sources: [],
     list: [],
     running: false,
-    duration: Math.max(10, ...edLayers().map((f) => f.at + f.duration + 1)),
+    duration: Math.max(edLayers().length?1:10, ...edLayers().map((f) => f.at + f.duration)),
   });
   edWire();
+  studioBind();
   try {
     if (v) {
       v.onerror = () => {
@@ -649,12 +681,13 @@ async function roomBind() {
       if ((f.mine || f.i < 24) && f.buffer && !f.origin.trimmed)
         f.origin.duration = edRound(f.buffer.duration);
     state.ready = true;
+    if(pendingSeek18?.id===current().id){const t=pendingSeek18.t;pendingSeek18=null;edSeek(t)}
     edUpdatePanel();
     fill(
       "#edStatus",
       v
         ? ""
-        : "Открой исходник для экспорта. Положение и настройки слоёв сохраняются в проекте.",
+        : "",
     );
   } catch (e) {
     if (ed === state) fill("#edStatus", e.message);
@@ -683,6 +716,7 @@ function edNewDesign(text) {
 }
 async function roomAction(k, x) {
   if (!ed || cutting) return;
+  if(edLayer()?.locked&&["ed_here","ed_design"].includes(k))return;
   if (!["ed_play", "ed_scale", "ed_full", "ed_folder"].includes(k)) edPause();
   let f = edLayer(),
     p = current(),
@@ -709,7 +743,7 @@ async function roomAction(k, x) {
     case "ed_redo":
       return edUndo(true);
     case "ed_deselect":
-      edSelected = -1;
+      edSelected = -1;studioGroup.clear();
       return edUpdatePanel();
     case "ed_goal":
       return startGoals();
@@ -723,6 +757,9 @@ async function roomAction(k, x) {
       fxSearch = "";
       return nav("sounds");
     case "ed_design":
+      if(f.design.overlay18)return revise18(f.stage18);
+      if(f.design.world){worldEditing17=f;p.world17=structuredClone(f.design.world);return nav("world17")}
+      if(f.design.info17)return infoDialog17(f.design.info17.kind,f);
       if (f.design.actor) {
         castInit(f.design, f);
         return nav("actor");
@@ -836,16 +873,23 @@ async function roomAction(k, x) {
       edUpdatePanel();
       save();
       return;
+    case "ed_swap19":
+      if(f?.fight18)return change19(f.fight18.role,true);
+      return;
+    case "ed_replay19":
+      if(!f||!ed.ready)return;
+      edSeek(Math.max(0,f.at-.16));
+      ed.until19=f.at+f.duration+.16;
+      return edPlay();
+    case "ed_clear":
+      studioGroup.clear();edSelected=-1;return edUpdatePanel();
     case "ed_del":
-      edCheckpoint();
-      arr.splice(edSelected, 1);
-      edSelected = -1;
-      return edRebuild();
+      return remove19(selection19());
     case "ed_copy":
       edCheckpoint();
       edSelected =
         arr.push({
-          ...structuredClone(f),
+          ...structuredClone(f),id:uid(),plan18:undefined,stage18:undefined,shot18:undefined,
           at: edRound(
             Math.max(0, Math.min(ed.duration - 0.05, f.at + f.duration)),
           ),
@@ -964,10 +1008,7 @@ async function roomAction(k, x) {
     case "ed_folder":
       return fetch("movie?op=folder", { method: "POST" });
     case "ed_export":
-      if (!ed.v)
-        throw Error(
-          "Открой видео, чтобы выгрузить ролик. Для прозрачной вставки выбери «3D и титры».",
-        );
+      if(!ed.v) return studioExportDialog();
       if (!ed.ready)
         throw Error("Слои ещё не готовы. Проверь сообщение под кадром.");
       edPause();
@@ -1170,6 +1211,8 @@ document.addEventListener("keydown", (e) => {
     : {
         Space: "ed_play",
         Delete: "ed_del",
+        Backspace: "ed_del",
+        Escape: "ed_clear",
         KeyZ: "ed_zoom",
         ArrowLeft: "ed_step:-1",
         ArrowRight: "ed_step:1",

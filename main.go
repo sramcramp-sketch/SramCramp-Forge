@@ -87,6 +87,12 @@ func run() error {
 	path := "/" + rand.Text() + "/"
 	url := "http://" + host + path
 	mux := http.NewServeMux()
+	studioRoutes(mux)
+	mux.HandleFunc("/director17", directorRoute)
+	jobs := new(shortJob)
+	mux.HandleFunc("/video21", jobs.serve)
+	defer jobs.close()
+	vanillaRoutes(mux, filepath.Join(home, ".minecraft"))
 	assets, _ := fs.Sub(content, "ui")
 	mux.Handle("/", http.FileServer(http.FS(assets)))
 	mux.HandleFunc("GET /personal", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(personalArt)) })

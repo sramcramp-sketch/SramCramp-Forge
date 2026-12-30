@@ -680,6 +680,13 @@ function fxStop() {
   for (const b of $$(".fxArt.playing")) b.classList.remove("playing");
 }
 function fxName(f) {
+  if(f.design?.overlay18)return verbs17[f.design.overlay18.action];
+  if(f.design?.world)return "3D · "+f.design.world.build.name;if(f.design?.info17)return f.design.info17.name;
+  if(f.design?.hud)return hudNames[f.design.hud.kind];
+  if(f.design?.actor){
+ const m=f.design,name=moRow(m.obj)[0],job=isResident(m)&&villageJobs.find(([id])=>id===m.profession)?.[1];
+ return job? (m.obj==="van_mob_zombie_villager"?"Зомби · ":"")+job:name
+ }
   if (f.type === "grade") return gradeNames[f.mode];
   if (f.type === "zoom") return (f.ripple ? "Волна ×" : "Зум ×") + f.scale;
   if (f.type === "motion")
@@ -1053,6 +1060,7 @@ async function prepareFX(ctx, a, b) {
         await ensureScene(f.design);
         if (effectEvents(f.design).length)
           f.hits = await eventAudio(ctx, f.design, decoded);
+        if(f.fight18?.attacker && f.sound19) f.hits=[...(f.hits||[]),...audio19(ctx,f)];
       } else if (f.type === "gifs") {
         if (f.at + f.duration <= a) continue;
         if (file) f.loop = await decodeLoop(file);
@@ -1082,10 +1090,20 @@ function freeFX(list) {
 }
 function paintFX(c, list, t) {
   let g = c.getContext("2d");
+  const arenas19=new Set();
   for (let f of list) {
     let at = t - f.at;
-    if (f.type === "motion" && at >= 0 && at < f.duration) {
-      drawMotion(g, c.width, c.height, f.design, at, f.duration);
+    if (f.type === "motion" && at >= -1e-8 && at < f.duration-1e-8) {
+      if(f.arena19 && f.fight18 && !arenas19.has(f.stage18)){
+       arenas19.add(f.stage18);arena19(g,c.width,c.height,t);
+      }
+      if(f.stage18 && f.design.overlay18 && battleHUD19(g,c.width,c.height,f,list,t))continue;
+      g.save();
+      if(f.stage18 && drawStage18(g,c.width,c.height,f,list,t)){g.restore();continue}
+      layerBegin(g,f,at,c.width,c.height);
+      const hand=humanoid(f.design.obj)?handCue(list,t,f):null;
+      drawMotion(g,c.width,c.height,hand?actorWithItem(f.design,hand,t):f.design,at,f.duration);
+      g.restore();
       continue;
     }
     if (f.type !== "gifs" || at < 0 || at >= f.duration) continue;
@@ -1097,6 +1115,7 @@ function paintFX(c, list, t) {
       );
     let y = ((c.height - h) * f.y) / 100;
     g.save();
+    layerBegin(g,f,at,c.width,c.height);
     g.translate(((c.width - w) * (f.x ?? 50)) / 100, y);
     if (img) g.drawImage(img, 0, 0, w, h);
     else {

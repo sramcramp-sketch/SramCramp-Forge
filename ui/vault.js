@@ -56,8 +56,9 @@ function vaultKeys(source) {
     ],
     custom = Object.keys(db.customArt || {});
   switch (source) {
+    case "vanilla": return Object.keys(vanilla);
     case "java":
-      return all;
+      return [...Object.keys(vanilla), ...all];
     case "personal":
       return Object.keys(mcPersonal);
     case "packs":
@@ -74,6 +75,7 @@ function vaultKeys(source) {
       return custom;
     case "all":
       return [
+        ...Object.keys(vanilla),
         ...Object.keys(emblems),
         ...all,
         ...other.filter((k) => !emblems[k]),
@@ -89,6 +91,7 @@ function vaultKeys(source) {
 function vaultSelect(source) {
   const opts = [
     ["java", "Minecraft"],
+    ["vanilla","Ваниль · "+gameVersion],
     ["packs", "Java · модели авторов"],
     ["personal", "Мои скриншоты"],
     ...packNames,
@@ -112,7 +115,7 @@ function vaultThumb(k) {
   if (a?.skin && !mcSkin()) return I("people");
   let thumb = mcThumb(k) || modelThumbs[k] || db.customArt?.[k]?.preview;
   return thumb
-    ? `<img draggable="false" alt="" class="${a?.personal || a?.imported ? "crisp" : ""}" loading="lazy" src="${esc(thumb)}">`
+    ? `<img draggable="false" alt="" class="${a?.vanilla || a?.personal || a?.imported ? "crisp" : ""}" loading="lazy" src="${esc(thumb)}">`
     : I("box");
 }
 function vaultType(k) {
@@ -136,7 +139,7 @@ function vaultList() {
       k,
       name,
       group,
-      a?.path,
+      a?.path,a?.english,a?.keywords,a?.id?.replaceAll("_"," "),
       a?.pack,
       a?.personal ? "ваниль vanilla" : "",
       mcSource(k)?.author,
@@ -217,7 +220,7 @@ function vaultHero() {
  <div class="vInfo"><div class="between"><div><h2>${esc(moRow(k)[0])}</h2><small>${esc(src.author + " · " + src.license)}</small></div>${Q("va_source", "link", "Открыть источник и лицензию")}</div>
  <div class="vControls"><label>Анимация<select id="vBurst">${moves.map((v, i) => `<option value="${i}" ${m.burst === i ? "selected" : ""}>${v}</option>`).join("")}</select></label>
  <label>Подпись<input id="vText" maxlength="160" placeholder="Например, ЦЕЛЬ" value="${esc(vault.text)}"></label></div>
- <div class="vActions">${B("va_edit", "В редактор", "pen", "primary")}${B("va_add", "На таймлайн", "plus", "")}${Q("va_png", "dl", "Скачать PNG без фона")}</div></div>`;
+ <div class="vActions">${humanoid(k)?B("va_cast","В персонажа","people","mini on"):""}${B("va_edit", "В редактор", "pen", "primary")}${B("va_add", "На таймлайн", "plus", "")}${Q("va_png", "dl", "Скачать PNG без фона")}</div></div>`;
 }
 function vaultPage() {
   if (
@@ -227,12 +230,12 @@ function vaultPage() {
     vault.pick = mcPersonal.personal_diamond_sword
       ? "personal_diamond_sword"
       : "mc_angel";
-  return `<div class="vaultHead"><div class="vSearch">${I("search")}<input type="search" id="vFind" placeholder="Найти предмет или автора" value="${esc(vault.q)}"></div>
+  return `<div class="vaultHead"><div class="vSearch">${I("search")}<input type="search" id="vFind" placeholder="Алмазная кирка, diamond_pickaxe…" value="${esc(vault.q)}"></div>
  <select id="vCollection" aria-label="Коллекция">${vaultSelect(vault.source)}</select>
  ${B("va_geometry", "Только 3D", "box", "mini " + (vault.faces ? "on" : "ghost"))}${B("va_favorite", "", "star", "square " + (vault.source === "favs" ? "gold" : "ghost"), "Избранное")}${B("va_import", "Открыть JAR / ZIP", "folder", "mini")}</div>
  <section class="vaultSpace ${vault.focus ? "vf" : ""}">
  <div class="vBrowse"><div class="vChips">${vaultFilters()}</div>
- <div class="vBoard">${vaultCards()}</div><div class="vBottom"><span id="vCount">${vaultList().length} в подборке</span>${B("va_notice", "Лицензии паков", "dl", "mini ghost")}${B("va_help", "Где взять ванильные?", "book", "mini ghost")}</div></div>
+ <div class="vBoard">${vaultCards()}</div><div class="vBottom"><span id="vCount">${vaultList().length} в подборке</span>${B("va_notice", "Лицензии паков", "dl", "mini ghost")}${B("va_help", "Импорт текстур", "book", "mini ghost")}</div></div>
  <div class="vShow">${vaultHero()}</div></section><input type="file" id="vFile" hidden accept=".jar,.zip">`;
 }
 let vaultTimer = 0,
@@ -272,7 +275,7 @@ function vaultPreviews() {
           .then(() => {
             if (target.isConnected)
               target.querySelector(".vThumb").innerHTML = vaultThumb(k);
-            if (mcInfo(k)?.imported && vault.pick !== k) ForgeObjects.reset(k);
+            if ((mcInfo(k)?.imported || mcInfo(k)?.vanilla) && vault.pick !== k) ForgeObjects.reset(k);
           })
           .catch(() => {});
       }
@@ -482,6 +485,7 @@ async function vaultAction(k, x) {
       vault.pose = null;
       vault.spin = false;
       return vaultRefresh(false);
+    case "va_cast":{const actor=castDesign();actor.obj=id;actor.actor.set=0;castInit(actor);return nav("actor")}
     case "va_edit":
       return openDesign(vaultDesign());
     case "va_add": {

@@ -31,6 +31,7 @@ const palettes = [
 ];
 function defaultMove(key) {
   const g = moRow(key)[1];
+  if(g==="Мобы")return 0;
   return (
     {
       Тотемы: 1,
@@ -70,7 +71,7 @@ function actionPreset(key, n = defaultMove(key), title = "") {
   if (n === 6 || n === 10) m.duration = 3;
   if (n === 7) m.spin = 0;
   if (n === 0) m.spin = 2;
-  if (key === "skin") {
+  if (humanoid(key)) {
     m.pose = 2;
     m.ty = 39;
     m.yaw = m.tilt = 0;
@@ -537,6 +538,7 @@ function curveControls() {
 }
 
 const mcDefaultSword = () =>
+  vanilla.van_diamond_sword ? "van_diamond_sword" :
   mcPersonal.personal_diamond_sword
     ? "personal_diamond_sword"
     : "mc0_diamond_sword";
@@ -581,5 +583,5 @@ function gripMenu() {
     .join("");
   const r = (key, title, max, init = 0) =>
     `<label class="mRange">${title}<output data-unit="">${mo[key] ?? init}</output><input type="range" min="${init ? 8 : -max}" max="${max}" value="${mo[key] ?? init}" data-mo="${key}"></label>`;
-  return `<label>В правой руке<select data-mo="hand"><option value="">Пусто</option>${options}</select></label>${mo.hand ? `<details><summary>Настроить хват</summary>${r("gripScale", "Размер", 300, 65)}${r("gripX", "Сдвиг X", 70)}${r("gripY", "Сдвиг Y", 70)}${r("gripRoll", "Крен", 180)}${r("gripYaw", "Поворот", 180)}</details>` : ""}`;
+  return itemFilter("hand")+`<label>В правой руке<select data-mo="hand"><option value="">Пусто</option>${options}</select></label>${mo.hand ? `<details><summary>Настроить хват</summary>${r("gripScale", "Размер", 300, 65)}${r("gripX", "Сдвиг X", 70)}${r("gripY", "Сдвиг Y", 70)}${r("gripRoll", "Крен", 180)}${r("gripYaw", "Поворот", 180)}</details>` : ""}`;
 }

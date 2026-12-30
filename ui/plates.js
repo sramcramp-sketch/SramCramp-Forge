@@ -76,11 +76,13 @@ async function loadPicture(key) {
   }
 }
 async function ensureScene(m) {
+  if(m.world)return prepareWorld17(m.world);if(m.info17?.photo)await loadPicture(m.info17.photo);
+  if(m.hud){await prepareHUD(m.hud);return []}
   const [clips] = await Promise.all([
-    ensureObj(m.obj),
+    ensurePerformer(m),
     m.actor?.prop ? ensureObj(m.actor.prop) : null,
     ...eventImages(m).map(loadEventImage),
-    m.obj === "skin" && m.hand ? ensureObj(m.hand) : null,
+    humanoid(m.obj) && m.hand ? ensureObj(m.hand) : null,
     m.sky >= 5 && m.sky <= 6 ? loadPicture("sky" + m.sky) : null,
     m.photo ? loadPicture(m.photo) : null,
   ]);

@@ -2,12 +2,12 @@
 let deskIndex = 0,
   deskGL;
 const navSections = [
-  ["", ["home", "projects", "calendar"]],
-  ["Монтаж", ["room", "actor", "goals", "motion", "cut"]],
+  ["", ["home", "projects", "series18", "calendar","sequence2","chat2"]],
+  ["Монтаж", ["room", "world17", "shelf17", "actor", "goals", "motion", "cut"]],
   ["Материалы", ["vault", "pictures", "gifs", "sounds"]],
   ["Подготовка", ["ideas", "script", "lines", "session", "voice"]],
   ["Публикация", ["cover", "brand", "release"]],
-  ["Прогресс", ["stats", "activity", "rewards", "profile"]],
+  ["Прогресс", ["stats", "retention18","activity", "rewards", "profile"]],
 ];
 function deskNav() {
   document.body.classList.toggle("thinSide", !!db.thinSide);
@@ -72,12 +72,12 @@ function deskCuts() {
     skin = !!mcSkin();
   return [
     [blade, "Взмах", 2, "КРИТ!"],
-    ["mc2_diamond_spear", "Копьё", 3, "ЦЕЛЬ"],
+    [vanilla.van_diamond_spear?"van_diamond_spear":"mc2_diamond_spear", "Копьё", 3, "ЦЕЛЬ"],
     [skin ? "mc_plush" : "mc_angel", "Тотем", 1, "ЕЩЁ ЖИВ"],
-    ["mc_wind", "Булава", 4, "УДАР"],
-    ["mc0_diamond_pickaxe", "Кирка", 5, "ДОБЫЧА"],
+    [vanilla.van_mace?"van_mace":"mc_wind", "Булава", 4, "УДАР"],
+    [vanilla.van_diamond_pickaxe?"van_diamond_pickaxe":"mc0_diamond_pickaxe", "Кирка", 5, "ДОБЫЧА"],
     ["mc_devil", "Портал", 7, "БОСС"],
-    ["mc_diamond_block", "Сборка", 8, "ДЕНЬ 01"],
+    [vanilla.van_diamond_block?"van_diamond_block":"mc_diamond_block", "Сборка", 8, "ДЕНЬ 01"],
     ["mc1_emerald_sword", "Чары", 6, "УЛУЧШЕНИЕ"],
   ];
 }
@@ -154,7 +154,7 @@ function home(p) {
  <div class="dCopy"><div class="dKicker"><i></i> ${p.published ? "Опубликовано" : "В работе"} <span>/</span> ВЫПУСК ${String(projects().length - projects().indexOf(p)).padStart(2, "0")}</div>
  <h2 class="${p.title.length > 42 ? "dSm" : ""}" title="${esc(p.title)}">${esc(p.title)}</h2>
  <div class="dMeta">${I("cal")} ${p.published ? dateLabel(p.published) : "До " + dateLabel(p.deadline || plus(p.start, 13))} <i></i> ${I("clock")} ${p.goal} мин <i></i> ${progress(p)}% готово</div>
- <div class="dStart">${B("nav:" + screens[stageId], steps[stageId], "arrow", "primary")}${B("nav:room", "Таймлайн", "clip", "glass")}</div></div>
+ <div class="dStart">${B("nav:" + screens[stageId], steps[stageId], "arrow", "primary")}${B("nav:room", "Студия сцен", "clip", "glass")}</div></div>
  <button class="dCharacter" data-a="desk_skin" title="Открыть в 3D-редакторе"><canvas id="deskActor" width="640" height="640"></canvas></button>
  <div class="dMenu">${db.theme === "classic" ? "" : Q("desk_art", "image", "Ворон или 3D-персонаж")}${Q("edit", "pen", "Параметры ролика")}${Q("nav:projects", "folder", "Сменить ролик")}</div>
  </div>${deskDay()}
@@ -203,7 +203,7 @@ function deskActor() {
 function deskPreviews() {
   for (const el of $$("[data-look]")) {
     const k = el.dataset.look;
-    if (mcInfo(k)?.skin && !mcThumb(k))
+    if ((mcInfo(k)?.skin || mcInfo(k)?.vanilla) && !mcThumb(k))
       newPreview(k)
         .then(() => (el.innerHTML = vaultThumb(k)))
         .catch(() => {});

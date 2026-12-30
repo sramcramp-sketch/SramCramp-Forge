@@ -43,6 +43,7 @@ function validDB(x) {
         nonneg(z.to),
     );
   function project(p) {
+    if (!ForgeTwo.valid(p.forge2)) return false;
     if (
       p.goalDraft &&
       (!validMotion(p.goalDraft) || !p.goalDraft.track?.digits)

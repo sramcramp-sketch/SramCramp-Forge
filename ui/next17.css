@@ -1,0 +1,100 @@
+.nlayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+.nview,
+.ncard {
+  background: var(--card, #181b26);
+  border: 1px solid #383b50;
+  border-radius: 14px;
+  padding: 15px;
+  min-width: 0;
+}
+.nview canvas {
+  width: 100%;
+  display: block;
+  border-radius: 8px;
+  cursor: grab;
+  background: #24283a;
+  margin-bottom: 12px;
+  touch-action: none;
+}
+.nview .between input {
+  flex: 1;
+  min-width: 0;
+}
+.nlayout aside {
+  max-height: calc(100vh - 155px);
+  overflow: auto;
+}
+.nxyz {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.nview input,
+.nview label,
+.nview select {
+  min-width: 0;
+}
+.nview .label {
+  margin-top: 8px;
+}
+.nview input[type="color"] {
+  width: 50px;
+}
+.ngallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 16px;
+}
+.ncard img {
+  width: 100%;
+  background: #272838;
+  border-radius: 8px;
+}
+.ncard b {
+  overflow-wrap: anywhere;
+}
+#pop:has(#nscript, #ninfo) {
+  width: min(830px, 92vw);
+}
+.nline {
+  display: grid;
+  grid-template-columns: 1.6fr 1.4fr 1.5fr 1fr 0.8fr 0.8fr 0.7fr auto;
+  gap: 5px;
+}
+.nline > * {
+  min-width: 0;
+  padding: 5px !important;
+}
+.nline input {
+  width: 100%;
+}
+#nplan {
+  max-height: 40vh;
+  overflow: auto;
+}
+#nimage {
+  width: 100%;
+  cursor: crosshair;
+  max-height: 38vh;
+  object-fit: contain;
+}
+#nscript {
+  min-height: 110px;
+}
+.stShelf {
+  flex-wrap: wrap;
+}
+@media (max-width: 950px) {
+  .nlayout {
+    grid-template-columns: 1fr;
+  }
+  .nlayout aside {
+    max-height: none;
+  }
+}

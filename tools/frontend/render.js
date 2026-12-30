@@ -1,4 +1,5 @@
-import { buildModel, buildSprite } from "./minecraft.js";
+import {makeSet,drawSet,faceRig} from "./world.js";
+import { buildModel, buildSprite, meshFor } from "./minecraft.js";
 // Orthographic overlay renderer. Geometry is created once per catalog entry.
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -51,7 +52,8 @@ async function picture(uri) {
   texture.needsUpdate = true;
   return texture;
 }
-function skinModel(map) {
+function skinModel(map, rig = "", custom = null) {
+  const thin = rig === "skeleton", limb = thin ? 2 : 4, shoulder = thin ? 5 : 6;
   const group = new T.Group(),
     mat = new T.MeshLambertMaterial({
       map,
@@ -66,6 +68,7 @@ function skinModel(map) {
       [u, v, 0],
       [a, b, w === 8 && h === 8 ? 1 : 0.5],
     ]) {
+      if (thin && ex) continue;
       const geo = new T.BoxGeometry(w + ex, h + ex, d + ex);
       const coords = [
         [d + w, d, d, h],
@@ -80,7 +83,7 @@ function skinModel(map) {
           geo.attributes.uv.setXY(
             4 * j + k,
             (sx + l + (k % 2 ? r : 0)) / 64,
-            1 - (sy + t + (k >= 2 !== (j === 3) ? s : 0)) / 64,
+            1 - (sy + t + (k >= 2 !== (j === 3) ? s : 0)) / (thin && map.image.height===32 ? 32 : 64),
           );
         }
       });
@@ -94,12 +97,46 @@ function skinModel(map) {
   head.position.y = 8;
   for (const mesh of head.children) mesh.position.y += 8;
   const body = part(8, 12, 4, 0, 8, 0, 16, 16, 16, 32);
-  const armR = part(4, 12, 4, -6, 8, 0, 40, 16, 40, 32),
-    armL = part(4, 12, 4, 6, 8, 0, 32, 48, 48, 48);
-  const legR = part(4, 12, 4, -2, -4, 0, 0, 16, 0, 32),
-    legL = part(4, 12, 4, 2, -4, 0, 16, 48, 0, 48);
+  // Legacy humanoid sheets can leave both left limbs transparent even at 64x64.
+  let mirrorArm=thin, mirrorLeg=thin;
+  if(rig==="zombie"){
+    const sheet=document.createElement("canvas");
+    sheet.width=sheet.height=64;
+    const ctx=sheet.getContext("2d");
+    ctx.drawImage(map.image,0,0,64,64);
+    const empty=x=>!ctx.getImageData(x,48,16,16).data.some((v,i)=>i%4===3&&v>25);
+    mirrorLeg=empty(16);mirrorArm=empty(32);
+  }
+  const armR = part(limb, 12, limb, -shoulder, 8, 0, 40, 16, 40, 32),
+    armL = part(limb, 12, limb, shoulder, 8, 0, mirrorArm?40:32, mirrorArm?16:48, 48, 48);
+  const legR = part(limb, 12, limb, -2, -4, 0, 0, 16, 0, 32),
+    legL = part(limb, 12, limb, 2, -4, 0, mirrorLeg?0:16, mirrorLeg?16:48, 0, 48);
+  if(mirrorArm)armL.children[0].scale.x=-1;
+  if(mirrorLeg)legL.children[0].scale.x=-1;
   const grip = new T.Group();
   grip.position.set(0, -10, 0.7);
+  let folded;
+  if(custom){
+    const materials=new Map([["#body",mat]]);
+    const {parts, elements, scale, reach}=custom;
+    const bones=[head,body,legR,legL,armR,armL];
+    bones.forEach((bone,i)=>{
+      const [indexes,x,y,z]=parts[i];
+      for(const old of bone.children)old.geometry.dispose();
+      bone.clear();
+      const mesh=meshFor({elements:indexes.map(j=>elements[j])},materials);
+      mesh.position.set(-x*scale,-y*scale,-z*scale);
+      mesh.scale.setScalar(scale);
+      bone.add(mesh);
+    });
+    if(custom.folded){
+      folded=meshFor({elements:custom.folded},materials);
+      folded.position.y=-parts[1][2]*scale;
+      folded.scale.setScalar(scale);
+      body.add(folded);
+    }
+    grip.position.y=-reach*scale;
+  }
   armR.add(grip);
   // Keep the performance in a local coordinate system, independent of the camera.
   const stage = new T.Group();
@@ -108,7 +145,8 @@ function skinModel(map) {
   const lip = new T.Mesh(new T.BoxGeometry(.74,.26,.1),new T.MeshBasicMaterial({color:0xf56986}));
   lip.position.set(0,-.25,.04);
   mouth.add(lip);
-  head.add(mouth);
+  if(custom)mouth.position.z=custom.mouth;
+  head.add(mouth);const expression=faceRig(head);
   function speak(t,a){
     const {energy:e,beat,posture,mood,force,look}=a;
     const pulse=.5+.5*Math.sin(5.1*t+.4*Math.sin(3*t));
@@ -126,9 +164,18 @@ function skinModel(map) {
       armL.rotation.set(-.7-1.23*(emphasis-lift),0,.46+.46*lift);
       group.position.y+=.044*lift;
     }else if(mood===2){ // disbelief
-      head.rotation.x-=.31;head.rotation.z=.14;
-      armR.rotation.z=-1.38-.63*lift;
-      armL.rotation.z=1.38+.63*lift;
+      // Startle, recoil, then turn toward the departing character.
+      const dt=a.reactionTime??t, side=a.reactionSide??1;
+      const flinch=dt<0?0:Math.min(1,dt*7)*Math.exp(-1.9*Math.max(0,dt-.18));
+      const follow=Math.max(0,Math.min(1,(dt-.13)*1.8));
+      head.rotation.set(.37-.62*flinch-.34*follow,side*(.14+.52*follow)+sway,-side*(.08+.11*flinch));
+      group.rotation.x=-.14*flinch;
+      group.rotation.z=side*.09*flinch;
+      armR.rotation.set(-.42-1.72*flinch-.52*follow,-.19,-.12-.25*flinch);
+      armL.rotation.set(-.31-.7*flinch-.31*follow,.15,.08+.14*flinch);
+      legR.rotation.x=-.12-.34*flinch;
+      legL.rotation.x=.12+.21*flinch;
+      group.position.y+=.045*flinch;
     }else if(mood===3){ // point
       armL.rotation.set(-.3-.26*lift,0,1.56+.11*lift);
       head.rotation.y+=.48+.12*Math.sin(3*t);
@@ -211,9 +258,40 @@ function skinModel(map) {
   return {
     node: stage,
     grip,
-    animate(t, pose,actor) {
+    reach18(state) {
+      if(state.strike18){
+       const {att,hit,wind,react,block,dodge,knock,taunt,upper,counter}=state;
+       group.scale.setScalar(.047);
+       head.rotation.set(.08+(att?.21*hit:-.28*react),-state.sign*.14,.06*wind);
+       armR.rotation.set(att?(-1.06-wind*1.43-hit*(upper?1.12:.45)):(block?-1.1-react*.94:-.82+.64*react),0,att?-.18-.27*wind:-.16);
+       armL.rotation.set(att?-.41+.54*hit-(taunt||counter?1.7*wind:0):-.55-(block?1.43: .37)*react,0,.18);
+       legR.rotation.x=att?-.3-.48*hit:-.27-.32*react;
+       legL.rotation.x=att?.29+.41*hit:.27+.33*react;
+       group.rotation.x=att?.18*hit:-.18*react;
+       return;
+      }
+      const {bend, travel, stride, carry, lift, stumble}=state;
+      const tilt=1.8*bend+.18*travel+.82*stumble;
+      const top=-4+12*Math.cos(tilt), forward=12*Math.sin(tilt);
+      body.rotation.x=tilt;
+      body.position.set(0,top,forward);
+      head.position.set(0,top,forward);
+      head.rotation.set(.08+.63*bend+.23*stumble,.11*Math.sin(stride),-.08*lift);
+      const swing=.84*Math.sin(stride)*travel;
+      legR.rotation.x=swing-.49*bend-.91*stumble;
+      legL.rotation.x=-swing+.49*bend+.6*stumble;
+      const fall=12*(1-Math.cos(.49*bend)) + 3*stumble;
+      group.scale.setScalar(.038);
+      stage.position.y=.038*(1.55*Math.abs(swing)-fall);
+      armR.position.set(-shoulder,top,forward);
+      armL.position.set(shoulder,top,forward);
+      armR.rotation.set((1-bend)*(carry?-.45-.14*lift-.1*swing:-.92-swing*.51),0,-.12*(1-bend));
+      armL.rotation.set((1-bend)*(-.75+swing*.83)+.9*bend-1.1*stumble,0,.17+.28*bend);
+    },
+    animate(t, pose,actor,crossed=false,faceState=null) {
+      body.position.set(0,8,0);
       group.rotation.set(0,0,0);
-      armR.position.set(-6,8,0);armL.position.set(6,8,0);
+      armR.position.set(-shoulder,8,0);armL.position.set(shoulder,8,0);
       legR.rotation.y=legL.rotation.y=0;
       mouth.visible=false;
       const walk = pose === 1 || pose === 7,
@@ -368,6 +446,7 @@ function skinModel(map) {
         armR.rotation.set(-1.92 * s, -0.55 * s, -0.12);
         head.rotation.set(0.49 * s, -0.14, -0.16 * s);
       }
+      if(rig==="zombie"&&!actor&&pose===0){armR.rotation.x=-1.52+breath;armL.rotation.x=-1.52-breath}
       stage.position.set(0,0,0);
       if(actor){
         const bones=[group,legR,legL,head,armR,armL];
@@ -392,11 +471,34 @@ function skinModel(map) {
         for(const [arm,sign] of [[armR,-1],[armL,1]]){
           const axis=new T.Vector3(0,-1,0).applyQuaternion(arm.quaternion);
           const outward=Math.max(0,axis.x*sign);
-          arm.position.set(sign*(5.85-2.05*outward),7.8-1.6*Math.abs(axis.z)-outward,0);
+          arm.position.set(sign*(shoulder-.15-(thin?1:2.05)*outward),7.8-1.6*Math.abs(axis.z)-outward,0);
         }
       }else{
         stage.position.copy(group.position);group.position.set(0,0,0);
       }
+      if(custom){
+        const {scale,parts,center}=custom;
+        const bones=[head,body,legR,legL,armR,armL];
+        bones.forEach((bone,i)=>{
+          const [,x,y,z]=parts[i];
+          bone.position.set(x*scale,(y-center)*scale,z*scale);
+          if(i>=4){
+            const axis=new T.Vector3(0,-1,0).applyQuaternion(bone.quaternion);
+            const first=custom.elements[parts[i][0][0]];
+            const offset=(first.to[0]-first.from[0])*.48*scale;
+            bone.position.x-=axis.x*offset;
+            bone.position.z-=axis.z*offset;
+            bone.position.y-=(1+axis.y)*offset;
+          }
+        });
+        if(folded){
+          folded.visible=crossed;
+          if(crossed)armR.visible=armL.visible=false;
+        }
+        if(face)group.position.y=-.169*((parts[0][2]-center)*scale+4);
+        if(actor?.face)mouth.position.z=custom.mouth;
+      }
+      expression(t,!rig?(actor||faceState):null);if(actor?.expression&&!rig)mouth.visible=false;
       grip.rotation.set(1.38, 0, 0);
     },
   };
@@ -446,7 +548,8 @@ async function flat(uri, block) {
 async function build(id, row, skin) {
   setup();
   if (id === "skin") return skinModel(await picture(skin));
-  if(id==="forge_anvil"){
+  if(row?.[2]?.rig) return skinModel(await picture(row[2].skin),row[2].rig,row[2].custom);
+  if(id==="forge_anvil" && !row){
     const node=new T.Group();
     function slab(w,h,d,x,y,color){
       const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.65,metalness:.24}));
@@ -552,12 +655,14 @@ function ensure(id, row, skin) {
     );
   return ready.get(id);
 }
-function render(id, time, yaw, pitch, roll, pose, size = 512, held = null, actor = null) {
+function render(id, time, yaw, pitch, roll, pose, size = 512, held = null, actor = null, crossed=false, faceState=null, contact=null) {
   const item = objects.get(id);
   if (!item) return;
-  if (renderer.domElement.width !== size) renderer.setSize(size, size, false);
-  item.animate(time, pose, actor);
+  if (renderer.domElement.width !== size || renderer.domElement.height !== size) renderer.setSize(size, size, false);
+  item.animate(time, pose, actor, crossed && !held,faceState);
+  if(contact && item.reach18)item.reach18(contact);
   item.node.rotation.set(pitch, yaw, roll, id.startsWith("personal_") ? "XYZ" : "YXZ");
+  if(contact && item.grip)contact.palm=item.grip.getWorldPosition(new T.Vector3());
   const prop = item.grip && pose !== 3 && held && objects.get(held.id);
   let holder;
   if (prop && prop !== item) {
@@ -573,6 +678,17 @@ function render(id, time, yaw, pitch, roll, pose, size = 512, held = null, actor
     );
     holder.position.set(held.x * 0.15, held.y * 0.15, 2);
     item.grip.add(holder);
+    if(contact){
+      // Keep the tool against the palm and rotate around the handle, even in profile.
+      const inverse=item.grip.getWorldQuaternion(new T.Quaternion()).invert();
+      const direction=Math.sin(yaw);
+      const angle=contact.strike18?(direction<0?1.55:0)+direction*(.72-1.42*(contact.att?contact.hit:contact.react)): -direction*.56+contact.bend*.35;
+      const blade=new T.Quaternion().setFromEuler(new T.Euler(0,direction*.26,angle));
+      holder.quaternion.copy(inverse).multiply(blade);
+      const d=contact.strike18?1:(1-contact.bend);
+      holder.position.copy(new T.Vector3(direction*(contact.strike18?3.5:2)*d,3.3*d,3.1).applyQuaternion(inverse));
+      holder.scale.multiplyScalar(1-.42*(contact.bend||0));
+    }
   }
   scene.add(item.node);
   try {
@@ -597,4 +713,4 @@ function reset(id) {
   objects.delete(id);
   ready.delete(id);
 }
-window.ForgeObjects = { ensure, render, reset, has: (key) => objects.has(key) };
+window.ForgeObjects = { async prepareWorld(w,defs){setup();return makeSet(w,defs,picture,w.cast.map(a=>objects.get(a.key)))},world:(...args)=>drawSet(renderer,...args), ensure, render, reset, has: (key) => objects.has(key) };
